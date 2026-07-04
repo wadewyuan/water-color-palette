@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>颜料调色板 v4</title>
+  <style>
+    :root {
+      --bg: #f5f2eb;
+      --surface-1: #ffffff;
+      --surface-2: #faf8f2;
+      --ink: #2d2a26;
+      --text-secondary: #6b655d;
+      --text-muted: #9a948a;
+      --border: #d8d3cb;
+      --border-strong: #b8b2a8;
+      --accent: #c45c3e;
+      --accent-hover: #a94b30;
+      --fill-accent: #378ADD;
+      --font-mono: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas, monospace;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(0,0,0,0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 880px;
+      background: var(--surface-1);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 24px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .lang-switch button {
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+      line-height: 1.2;
+      min-width: 34px;
+    }
+
+    .lang-switch button.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    button {
+      font-family: inherit;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 8px;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    button:hover {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button#load {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    button#load:hover {
+      background: #4a4640;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--ink);
+    }
+
+    input[type="checkbox"] {
+      accent-color: var(--fill-accent);
+    }
+
+    .layout {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .panel {
+      flex: 1;
+      min-width: 280px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 0 0 10px;
+    }
+
+    .pigments {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+      gap: 10px;
+    }
+
+    .pigment-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 4px;
+      font-size: 11px;
+      line-height: 1.25;
+      border-radius: 10px;
+    }
+
+    .pigment-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 0.5px solid var(--border-strong);
+      box-shadow: inset 0 -2px 4px rgba(0,0,0,0.08);
+    }
+
+    .pigment-name {
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .recipe {
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .recipe-empty {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .recipe-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      padding: 6px 8px;
+      background: var(--surface-2);
+      border-radius: 8px;
+    }
+
+    .recipe-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 0.5px solid var(--border);
+    }
+
+    .recipe-name { flex: 1; }
+
+    .recipe-count {
+      min-width: 46px;
+      text-align: center;
+      font-family: var(--font-mono);
+    }
+
+    .recipe-row button {
+      padding: 0 10px;
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 16px;
+      padding: 14px;
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    #swatch {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface-1);
+      box-shadow: inset 0 0 8px rgba(0,0,0,0.04);
+    }
+
+    .result-info {
+      flex: 1;
+    }
+
+    .result-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    #hex {
+      font-size: 15px;
+      font-weight: 500;
+      font-family: var(--font-mono);
+      margin-top: 2px;
+    }
+
+    .result-row button,
+    .canvas-actions button,
+    #rinse,
+    #dry {
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+
+    .brush-row,
+    .wet-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .wet-row {
+      margin-top: 12px;
+      transition: opacity 0.15s;
+    }
+
+    .wet-row.disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .brush-row label,
+    .wet-row label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    #brushval,
+    #wetval {
+      font-size: 13px;
+      min-width: 42px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .toggle-row span {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      border-radius: 999px;
+      background: var(--border-strong);
+      transition: background 0.15s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      transition: left 0.15s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--fill-accent);
+    }
+
+    .switch input:checked + .slider::before {
+      left: 20px;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 6px 0 0;
+    }
+
+    #loaded {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 10px 0 0;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .button-row button {
+      flex: 1;
+    }
+
+    .button-row button.secondary {
+      flex: 0 0 auto;
+      padding: 0 12px;
+    }
+
+    .canvas-panel {
+      flex: 0 0 auto;
+    }
+
+    .canvas-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .canvas-header span {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .canvas-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    #canvas {
+      border-radius: var(--radius);
+      border: 0.5px solid var(--border);
+      background: var(--surface-2);
+      cursor: crosshair;
+      touch-action: none;
+      box-shadow: inset 0 0 30px rgba(0,0,0,0.03);
+      max-width: 100%;
+    }
+
+    @media (max-width: 700px) {
+      body { padding: 12px; }
+      .card { padding: 16px; }
+      .layout { flex-direction: column; }
+      .canvas-panel { width: 100%; }
+      #canvas { width: 100%; height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 12px;">
+      <div>
+        <h1 data-i18n="pageTitle">🎨 颜料调色板 v4</h1>
+        <p class="subtitle" data-i18n="subtitle">基于 Kubelka-Munk 模型的真实颜料减色混合 · 干湿晕染 · 厚涂堆叠</p>
+      </div>
+      <div class="lang-switch" role="group" aria-label="语言切换 / Language switch">
+        <button type="button" data-lang="zh-CN" class="active">中</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </div>
+
+    <div style="padding: 1rem 0;">
+      <h2 class="sr-only" data-i18n="srOnlyDesc">交互式颜料调色板，支持减色法颜料混合、干湿切换、湿画法融合、厚涂堆叠、长按增减份数以及画笔颜料累加。</h2>
+
+      <div class="layout">
+
+        <div class="panel">
+          <p class="panel-title" data-i18n="pigmentsTitle">Pigments — tap or hold to add parts</p>
+          <div id="pigments" class="pigments"></div>
+
+          <p class="panel-title" style="margin-top: 18px;" data-i18n="recipeTitle">Mix recipe</p>
+          <div id="recipe" class="recipe"></div>
+
+          <div class="result-row">
+            <div id="swatch"></div>
+            <div class="result-info">
+              <div class="result-label" data-i18n="resultingColor">Resulting color</div>
+              <div id="hex">—</div>
+            </div>
+            <button id="clear" data-i18n="clearBtn">Clear</button>
+          </div>
+
+          <div class="brush-row">
+            <label data-i18n="brushLabel">Brush</label>
+            <input type="range" id="brush" min="6" max="40" value="18" step="1" style="flex:1;">
+            <span id="brushval">18px</span>
+          </div>
+
+          <div class="toggle-row">
+            <span data-i18n="wetModeLabel">Wet mode (晕染)</span>
+            <label class="switch">
+              <input type="checkbox" id="wettoggle">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="wet-row" id="wetrow">
+            <label data-i18n="wetnessLabel">Wetness</label>
+            <input type="range" id="wet" min="0" max="100" value="90" step="1" style="flex:1;">
+            <span id="wetval">90%</span>
+          </div>
+          <p class="hint" id="wethint" data-i18n="wetHint">Wet = thin, merges with wet paint underneath. Dry = thick, opaque, stacks (impasto).</p>
+
+          <p id="loaded" data-i18n="loadedEmpty">Brush is empty — build a mix and load it.</p>
+          <button id="load" data-i18n="loadBtn">Load brush from mix</button>
+          <p class="hint" data-i18n="loadHint">Same mix reloads add paint. A different mix replaces the brush color.</p>
+        </div>
+
+        <div class="canvas-panel">
+          <div class="canvas-header">
+            <span data-i18n="canvasLabel">Canvas</span>
+            <div class="canvas-actions">
+              <button id="dry" data-i18n="dryBtn">Dry it</button>
+              <button id="wipe" data-i18n="wipeBtn">Wipe</button>
+            </div>
+          </div>
+          <canvas id="canvas" width="320" height="360"></canvas>
+          <p class="hint" id="canvasinfo" data-i18n="canvasInfoWet">Fresh strokes stay wet for a few seconds, then dry.</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+    // 阻止 iPad / iOS 上的双击缩放
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', function(e) {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) {
+        e.preventDefault();
+      }
+      lastTouchEnd = now;
+    }, { passive: false });
+
+    (function(){
+      const PIGMENTS={
+        'Cadmium Red':[200,30,35],'Cadmium Yellow':[252,210,40],'Ultramarine':[40,55,150],
+        'Phthalo Green':[10,120,90],'Burnt Umber':[95,55,35],'Titanium White':[252,250,245],
+        'Ivory Black':[25,25,28],'Magenta':[210,30,120],
+        'Lemon Yellow':[248,232,90],'Yellow Ochre':[188,139,61],
+        'Prussian Blue':[0,49,83],'Burnt Sienna':[123,63,31],'Payne\u2019s Grey':[83,104,120],
+        'Vermilion':[227,66,52],'Dioxazine Violet':[92,42,109],'Light Red':[224,120,86],
+        'Cerulean Blue':[95,158,160],'Orange':[255,140,0]
+      };
+      const SWATCH={
+        'Cadmium Red':'#c8201f','Cadmium Yellow':'#fcd228','Ultramarine':'#28379c',
+        'Phthalo Green':'#0a785a','Burnt Umber':'#5f3723','Titanium White':'#fcfaf5',
+        'Ivory Black':'#19191c','Magenta':'#d21e78',
+        'Lemon Yellow':'#f8e85a','Yellow Ochre':'#bc8b3d',
+        'Prussian Blue':'#003153','Burnt Sienna':'#7b3f1f','Payne\u2019s Grey':'#536878',
+        'Vermilion':'#e34234','Dioxazine Violet':'#5c2a6d','Light Red':'#e07856',
+        'Cerulean Blue':'#5f9ea0','Orange':'#ff8c00'
+      };
+
+      function srgb2lin(c){c/=255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
+      function lin2srgb(c){c=c<=0.0031308?c*12.92:1.055*Math.pow(c,1/2.4)-0.055;return Math.max(0,Math.min(255,Math.round(c*255)));}
+      function R2KS(R){R=Math.max(0.0001,Math.min(0.9999,R));return (1-R)*(1-R)/(2*R);}
+      function KS2R(ks){return 1+ks-Math.sqrt(ks*ks+2*ks);}
+      function ksMix(rgbs,weights){
+        const tot=weights.reduce((a,b)=>a+b,0); if(tot===0)return rgbs[0];
+        const ks=[0,0,0];
+        for(let i=0;i<rgbs.length;i++){const w=weights[i]/tot;for(let c=0;c<3;c++)ks[c]+=w*R2KS(srgb2lin(rgbs[i][c]));}
+        return ks.map(k=>lin2srgb(KS2R(k)));
+      }
+      function mixRecipe(items){if(!items.length)return null;return ksMix(items.map(i=>PIGMENTS[i.pig]),items.map(i=>i.parts));}
+      const hex=rgb=>'#'+rgb.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+
+      function holdRepeat(el,fn){
+        let t1=null,t2=null;
+        const stop=()=>{clearTimeout(t1);clearInterval(t2);t1=t2=null;};
+        const startFn=(e)=>{if(e.cancelable)e.preventDefault();if(t1||t2)return;fn();t1=setTimeout(()=>{t2=setInterval(fn,90);},380);};
+        el.addEventListener('mousedown',startFn);
+        el.addEventListener('touchstart',startFn,{passive:false});
+        ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev=>el.addEventListener(ev,stop));
+        window.addEventListener('mouseup',stop);window.addEventListener('touchend',stop);
+      }
+
+      // ---- i18n ----
+      const I18N = {
+        'zh-CN': {
+          pigments: {
+            'Cadmium Red':'镉红','Cadmium Yellow':'镉黄','Ultramarine':'群青',
+            'Phthalo Green':'酞菁绿','Burnt Umber':'熟褐','Titanium White':'钛白',
+            'Ivory Black':'象牙黑','Magenta':'品红',
+            'Lemon Yellow':'柠檬黄','Yellow Ochre':'生赭',
+            'Prussian Blue':'普鲁士蓝','Burnt Sienna':'焦赭','Payne\u2019s Grey':'培恩灰',
+            'Vermilion':'朱红','Dioxazine Violet':'青紫','Light Red':'绯红',
+            'Cerulean Blue':'湖蓝','Orange':'橙色'
+          },
+          pageTitle: '🎨 颜料调色板 v4',
+          subtitle: '基于 Kubelka-Munk 模型的真实颜料减色混合 · 干湿晕染 · 厚涂堆叠',
+          srOnlyDesc: '交互式颜料调色板，支持减色法颜料混合、干湿切换、湿画法融合、厚涂堆叠、长按增减份数以及画笔颜料累加。',
+          pigmentsTitle: '颜料 — 点击或长按增加份数',
+          recipeTitle: '调配配方',
+          resultingColor: '混合颜色',
+          clearBtn: '清空',
+          brushLabel: '画笔',
+          wetModeLabel: '湿画模式（晕染）',
+          wetnessLabel: '湿度',
+          wetHintWet: '湿画 = 稀薄，与底层湿颜料融合。干画 = 浓稠、不透明、堆叠（厚涂）。',
+          wetHintDry: '干画模式 — 每一笔都清晰不透明，无晕染、无湿画融合。',
+          loadedEmpty: '画笔为空 — 先调配颜色再装填。',
+          loadBtn: '从配方装填画笔',
+          loadHint: '相同配方再次装填会叠加颜料量；不同配方会替换画笔颜色。',
+          canvasLabel: '画布',
+          dryBtn: '晾干',
+          wipeBtn: '擦除',
+          canvasInfoWet: '新笔触保持湿润数秒，然后逐渐干燥。',
+          canvasInfoDry: '干画模式：颜料停留在你下笔的位置。',
+          canvasDried: '画布已晾干 — 后续笔触将堆叠而非融合。',
+          recipeEmpty: '尚无份数 — 点按或长按上方颜料添加。',
+          mixEmpty: '配方为空 — 请先添加颜料。',
+          unitPx: 'px',
+          unitPct: '%',
+          unitParts: '份',
+          loadedFmt: (colorHex, paint, wetTxt) =>
+            `画笔: <span style="color:${colorHex};font-weight:500">${colorHex}</span> · 颜料 ${paint}${wetTxt}`,
+          loadedWetSuffix: (pct) => ` · 湿度 ${pct}%`,
+          loadedDrySuffix: ' · 干画模式',
+        },
+        'en': {
+          pigments: {
+            'Cadmium Red':'Cadmium Red','Cadmium Yellow':'Cadmium Yellow','Ultramarine':'Ultramarine',
+            'Phthalo Green':'Phthalo Green','Burnt Umber':'Burnt Umber','Titanium White':'Titanium White',
+            'Ivory Black':'Ivory Black','Magenta':'Magenta'
+          },
+          pageTitle: '🎨 Watercolor Palette v4',
+          subtitle: 'Real pigment subtractive mixing (Kubelka-Munk) · wet blending · impasto stacking',
+          srOnlyDesc: 'Interactive paint mixing palette with subtractive pigment mixing, an on/off wetness toggle, wet-on-wet blending, impasto, press-and-hold part controls, and accumulating brush loads.',
+          pigmentsTitle: 'Pigments — tap or hold to add parts',
+          recipeTitle: 'Mix recipe',
+          resultingColor: 'Resulting color',
+          clearBtn: 'Clear',
+          brushLabel: 'Brush',
+          wetModeLabel: 'Wet mode (blend)',
+          wetnessLabel: 'Wetness',
+          wetHintWet: 'Wet = thin, merges with wet paint underneath. Dry = thick, opaque, stacks (impasto).',
+          wetHintDry: 'Dry mode — every stroke is crisp and opaque. No bleeding, no wet-on-wet mixing.',
+          loadedEmpty: 'Brush is empty — build a mix and load it.',
+          loadBtn: 'Load brush from mix',
+          loadHint: 'Same mix reloads add paint. A different mix replaces the brush color.',
+          canvasLabel: 'Canvas',
+          dryBtn: 'Dry it',
+          wipeBtn: 'Wipe',
+          canvasInfoWet: 'Fresh strokes stay wet for a few seconds, then dry.',
+          canvasInfoDry: 'Dry mode: paint sits exactly where you put it.',
+          canvasDried: 'Canvas dried — new strokes stack instead of blend.',
+          recipeEmpty: 'No parts yet — tap or hold pigments above.',
+          mixEmpty: 'Mix is empty — add some parts first.',
+          unitPx: 'px',
+          unitPct: '%',
+          unitParts: 'p',
+          loadedFmt: (colorHex, paint, wetTxt) =>
+            `Brush: <span style="color:${colorHex};font-weight:500">${colorHex}</span> · paint ${paint}${wetTxt}`,
+          loadedWetSuffix: (pct) => ` · wet ${pct}%`,
+          loadedDrySuffix: ' · dry mode',
+        },
+      };
+      const LS_KEY = 'wcp.lang';
+      const SUPPORTED = ['zh-CN', 'en'];
+      function detectLang(){
+        try{
+          const saved = localStorage.getItem(LS_KEY);
+          if (saved && SUPPORTED.includes(saved)) return saved;
+        }catch(e){}
+        const nav = (navigator.language || '').toLowerCase();
+        if (nav.startsWith('en')) return 'en';
+        return 'zh-CN';
+      }
+      let currentLang = detectLang();
+      function t(key, ...args){
+        const d = I18N[currentLang] || I18N['zh-CN'];
+        const v = d[key];
+        return typeof v === 'function' ? v(...args) : v;
+      }
+      function pigmentName(enKey){
+        return (I18N[currentLang] && I18N[currentLang].pigments[enKey]) || enKey;
+      }
+
+      // ---- wet mode state ----
+      let wetMode=true;
+
+      let recipe={};
+      let brush=null;
+
+      const pigEl=document.getElementById('pigments');
+      function buildPigmentButtons(){
+        pigEl.innerHTML='';
+        Object.keys(PIGMENTS).forEach(name=>{
+          const b=document.createElement('button');b.type='button';
+          b.className='pigment-btn';
+          b.innerHTML=`<span class="pigment-dot" style="background:${SWATCH[name]}"></span><span class="pigment-name">${pigmentName(name)}</span>`;
+          holdRepeat(b,()=>{recipe[name]=(recipe[name]||0)+1;render();});
+          pigEl.appendChild(b);
+        });
+      }
+      buildPigmentButtons();
+
+      const recipeEl=document.getElementById('recipe');
+      const swatchEl=document.getElementById('swatch');
+      const hexEl=document.getElementById('hex');
+      const loadedEl=document.getElementById('loaded');
+
+      function render(){
+        recipeEl.innerHTML='';
+        const keys=Object.keys(recipe).filter(k=>recipe[k]>0);
+        if(!keys.length) recipeEl.innerHTML='<span class="recipe-empty">'+t('recipeEmpty')+'</span>';
+        keys.forEach(k=>{
+          const row=document.createElement('div');
+          row.className='recipe-row';
+          row.innerHTML=`<span class="recipe-dot" style="background:${SWATCH[k]}"></span>
+            <span class="recipe-name">${pigmentName(k)}</span>
+            <button data-m type="button">−</button>
+            <span class="recipe-count">${recipe[k]}${t('unitParts')}</span>
+            <button data-p type="button">+</button>`;
+          holdRepeat(row.querySelector('[data-p]'),()=>{recipe[k]++;render();});
+          holdRepeat(row.querySelector('[data-m]'),()=>{recipe[k]--;if(recipe[k]<=0)delete recipe[k];render();});
+          recipeEl.appendChild(row);
+        });
+        const items=keys.map(k=>({pig:k,parts:recipe[k]}));
+        const m=mixRecipe(items);
+        if(m){swatchEl.style.background=hex(m);hexEl.textContent=hex(m).toUpperCase();}
+        else{swatchEl.style.background='var(--surface-1)';hexEl.textContent='—';}
+      }
+      render();
+      document.getElementById('clear').onclick=()=>{recipe={};render();};
+
+      const brushIn=document.getElementById('brush'),brushVal=document.getElementById('brushval');
+      brushIn.oninput=()=>brushVal.textContent=brushIn.value+t('unitPx');
+      const wetIn=document.getElementById('wet'),wetVal=document.getElementById('wetval');
+      wetIn.oninput=()=>wetVal.textContent=wetIn.value+t('unitPct');
+
+      // ---- toggle wiring ----
+      const toggle=document.getElementById('wettoggle');
+      const wetRow=document.getElementById('wetrow'),wetHint=document.getElementById('wethint');
+      function applyToggle(){
+        wetMode=toggle.checked;
+        wetRow.classList.toggle('disabled', !wetMode);
+        wetHint.textContent = wetMode ? t('wetHintWet') : t('wetHintDry');
+        document.getElementById('canvasinfo').textContent = wetMode ? t('canvasInfoWet') : t('canvasInfoDry');
+      }
+      toggle.addEventListener('change',applyToggle);
+      applyToggle();
+
+      // ---- i18n: apply language to DOM + data-driven sections ----
+      function applyLang(lang){
+        if (!SUPPORTED.includes(lang)) lang = 'zh-CN';
+        currentLang = lang;
+        try{ localStorage.setItem(LS_KEY, lang); }catch(e){}
+        document.documentElement.setAttribute('lang', lang);
+
+        // Walk all [data-i18n] nodes
+        document.querySelectorAll('[data-i18n]').forEach(el=>{
+          const key = el.getAttribute('data-i18n');
+          // srOnlyDesc & pageTitle & subtitle are static text; wethint/canvasinfo/loaded need dynamic keys
+          const v = t(key);
+          if (typeof v === 'string') el.textContent = v;
+        });
+
+        // Re-render data-driven sections that use pigment names
+        buildPigmentButtons();
+        render();
+        applyToggle();        // refreshes wethint + canvasinfo to current state in new lang
+        updateLoaded();       // refreshes loaded info in new lang
+      }
+
+      // Wire up the lang switch buttons
+      document.querySelectorAll('.lang-switch button[data-lang]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const lang = btn.getAttribute('data-lang');
+          document.querySelectorAll('.lang-switch button[data-lang]').forEach(b=>{
+            b.classList.toggle('active', b===btn);
+          });
+          applyLang(lang);
+        });
+      });
+      // Mark active button on load
+      document.querySelectorAll('.lang-switch button[data-lang]').forEach(b=>{
+        b.classList.toggle('active', b.getAttribute('data-lang')===currentLang);
+      });
+      // Apply detected language to DOM on first paint (so English-locale users see English immediately)
+      applyLang(currentLang);
+
+      function colorEqual(a,b,tol=3){
+        return Math.abs(a[0]-b[0])<=tol&&Math.abs(a[1]-b[1])<=tol&&Math.abs(a[2]-b[2])<=tol;
+      }
+
+      document.getElementById('load').onclick=()=>{
+        const items=Object.keys(recipe).filter(k=>recipe[k]>0).map(k=>({pig:k,parts:recipe[k]}));
+        const m=mixRecipe(items);
+        if(!m){loadedEl.textContent=t('mixEmpty');return;}
+        const total=items.reduce((a,b)=>a+b.parts,0);
+        const addLoad=total*60;
+        const newWet=+wetIn.value/100;
+        // Same mix reloads only add paint; different mix replaces the brush color
+        if(brush&&colorEqual(brush.rgb,m)){
+          const newLoad=brush.load+addLoad;
+          brush.wet=(brush.wet*brush.load+newWet*addLoad)/newLoad;
+          brush.load=newLoad;
+        }else{
+          brush={rgb:m, load:addLoad, wet:newWet};
+        }
+        updateLoaded();
+      };
+
+      function updateLoaded(){
+        if(!brush||brush.load<=0){brush=null;loadedEl.textContent=t('loadedEmpty');return;}
+        const wtxt=wetMode ? t('loadedWetSuffix', Math.round(brush.wet*100)) : t('loadedDrySuffix');
+        loadedEl.innerHTML = t('loadedFmt', hex(brush.rgb).toUpperCase(), Math.round(brush.load), wtxt);
+      }
+
+      const cv=document.getElementById('canvas'),ctx=cv.getContext('2d');
+      const W=cv.width,H=cv.height,CELL=4;
+      const GW=Math.ceil(W/CELL),GH=Math.ceil(H/CELL);
+      const wetMap=new Float32Array(GW*GH);
+      const colMap=new Array(GW*GH).fill(null);
+      const BG=[250,248,242];
+      function paintBg(){ctx.fillStyle=hex(BG);ctx.fillRect(0,0,W,H);}
+      paintBg();
+
+      let drawing=false,last=null;
+      function pos(e){const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return{x:(t.clientX-r.left)*(W/r.width),y:(t.clientY-r.top)*(H/r.height)};}
+
+      function sampleUnder(gx,gy,gr){
+        let wsum=0,n=0;const ks=[0,0,0];let cw=0;
+        for(let yy=gy-gr;yy<=gy+gr;yy++)for(let xx=gx-gr;xx<=gx+gr;xx++){
+          if(xx<0||yy<0||xx>=GW||yy>=GH)continue;
+          const i=yy*GW+xx;n++;const w=wetMap[i];wsum+=w;
+          if(w>0.02&&colMap[i]){for(let c=0;c<3;c++)ks[c]+=w*R2KS(srgb2lin(colMap[i][c]));cw+=w;}
+        }
+        const wet=n?wsum/n:0;let col=null;if(cw>0)col=ks.map(k=>lin2srgb(KS2R(k/cw)));
+        return {wet,col};
+      }
+
+      function dab(p){
+        if(!brush||brush.load<=0){updateLoaded();return;}
+        const size=+brushIn.value,r=size/2;
+        const gx=Math.round(p.x/CELL),gy=Math.round(p.y/CELL),gr=Math.ceil(r/CELL);
+
+        if(!wetMode){
+          // DRY MODE: crisp, fully opaque, no blending, no wetness deposited
+          ctx.globalAlpha=1;ctx.fillStyle=hex(brush.rgb);
+          ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
+          brush.load-=size*0.18;if(brush.load<0)brush.load=0;
+          updateLoaded();return;
+        }
+
+        const under=sampleUnder(gx,gy,gr);
+        const mergeAmt=under.col?Math.min(0.6,brush.wet*under.wet*1.4):0;
+        let col=brush.rgb;
+        if(mergeAmt>0.01&&under.col)col=ksMix([brush.rgb,under.col],[1-mergeAmt,mergeAmt]);
+        const dry=1-brush.wet;
+        const alpha=Math.max(0.16,Math.min(0.95,0.22+dry*0.65))*Math.max(0.3,Math.min(1,brush.load/180));
+        ctx.globalAlpha=alpha;ctx.fillStyle=hex(col);
+        ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
+        if(dry>0.45){
+          const t=(dry-0.45)/0.55;ctx.globalAlpha=alpha*0.5;
+          ctx.fillStyle='rgba(255,255,255,'+(0.28*t)+')';ctx.beginPath();ctx.arc(p.x-r*0.22,p.y-r*0.22,r*0.78,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle='rgba(0,0,0,'+(0.24*t)+')';ctx.beginPath();ctx.arc(p.x+r*0.28,p.y+r*0.28,r*0.82,0,Math.PI*2);ctx.fill();
+        }
+        ctx.globalAlpha=1;
+        for(let yy=gy-gr;yy<=gy+gr;yy++)for(let xx=gx-gr;xx<=gx+gr;xx++){
+          if(xx<0||yy<0||xx>=GW||yy>=GH)continue;
+          const dx=(xx-gx)*CELL,dy=(yy-gy)*CELL;if(dx*dx+dy*dy>r*r)continue;
+          const i=yy*GW+xx;wetMap[i]=Math.min(1,Math.max(wetMap[i]*0.5,brush.wet));colMap[i]=col;
+        }
+        brush.load-=size*0.18;if(brush.load<0)brush.load=0;
+        updateLoaded();
+      }
+
+      function start(e){e.preventDefault();drawing=true;last=pos(e);dab(last);}
+      function move(e){if(!drawing)return;e.preventDefault();const p=pos(e);
+        const d=Math.hypot(p.x-last.x,p.y-last.y);const step=Math.max(2,(+brushIn.value)/4);
+        for(let i=0;i<d;i+=step){const t=i/d;dab({x:last.x+(p.x-last.x)*t,y:last.y+(p.y-last.y)*t});if(!brush)break;}
+        last=p;}
+      function end(){drawing=false;}
+      cv.addEventListener('mousedown',start);cv.addEventListener('mousemove',move);
+      window.addEventListener('mouseup',end);
+      cv.addEventListener('touchstart',start,{passive:false});cv.addEventListener('touchmove',move,{passive:false});
+      cv.addEventListener('touchend',end);
+
+      setInterval(()=>{for(let i=0;i<wetMap.length;i++){if(wetMap[i]>0){wetMap[i]-=0.01;if(wetMap[i]<0)wetMap[i]=0;}}},140);
+
+      document.getElementById('dry').onclick=()=>{wetMap.fill(0);document.getElementById('canvasinfo').textContent=t('canvasDried');};
+      document.getElementById('wipe').onclick=()=>{paintBg();wetMap.fill(0);colMap.fill(null);
+        document.getElementById('canvasinfo').textContent = wetMode ? t('canvasInfoWet') : t('canvasInfoDry');};
+    })();
+    </script>
+  </div>
+</body>
+</html>
