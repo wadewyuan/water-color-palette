@@ -857,7 +857,8 @@
             const displayName = pigmentName(key);
             document.getElementById('ppName').textContent = displayName;
             const [R,G,B] = PIGMENTS[key];
-            document.getElementById('ppRgb').textContent = `RGB(${R}, ${G}, ${B})`;
+            const hexStr = '#' + [R,G,B].map(v => v.toString(16).padStart(2,'0').toUpperCase()).join('');
+            document.getElementById('ppRgb').textContent = hexStr;
             const lum = (0.299*R + 0.587*G + 0.114*B) / 255;
             const light = lum < 0.55;
             document.getElementById('ppName').classList.toggle('light', light);
