@@ -512,8 +512,7 @@
       stroke-width: 0.6;
       cursor: pointer;
       transition: transform 0.15s ease, filter 0.15s ease, stroke 0.15s ease;
-      transform-origin: 100px 100px;
-      transform-box: fill-box;
+      transform-origin: 100px 100px;  /* SVG user space center; no transform-box so it stays in SVG coords */
     }
     .wheel-seg:hover,
     .wheel-seg.active {
@@ -820,7 +819,7 @@
       const ppName  = document.getElementById('ppName');
       const ppRgb   = document.getElementById('ppRgb');
 
-      const RING_RADII = { inner: [22, 55], outer: [55, 96] };  // [r_inner, r_outer]
+      const RING_RADII = { inner: [22, 65], outer: [65, 96] };  // [r_inner, r_outer] — inner widened to match outer ring's visual weight
 
       function annularSector(r1, r2, a1, a2) {
         const cx = 100, cy = 100;
@@ -841,12 +840,12 @@
           const a2 = (start + sweep - 90) * Math.PI / 180;
           const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
           path.setAttribute('d', annularSector(r1, r2, a1, a2));
-          path.setAttribute('class', 'wheel-seg ' + ring);
-          path.setAttribute('fill', SWATCH[key]);
-          path.setAttribute('data-key', key);
-          path.setAttribute('role', 'button');
-          path.setAttribute('tabindex', '0');
-          path.setAttribute('aria-label', key);
+            path.setAttribute('class', 'wheel-seg ' + ring);
+            path.style.setProperty('--seg-fill', SWATCH[key]);
+            path.setAttribute('data-key', key);
+            path.setAttribute('role', 'button');
+            path.setAttribute('tabindex', '0');
+            path.setAttribute('aria-label', key);
 
           const show = () => {
             wheelSegGroup.querySelectorAll('.wheel-seg').forEach(s => s.classList.remove('active'));
