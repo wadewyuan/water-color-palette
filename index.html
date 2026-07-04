@@ -430,6 +430,102 @@
       .canvas-panel { width: 100%; }
       #canvas { width: 100%; height: auto; }
     }
+
+    .wheel-drawer {
+      margin-top: 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-2);
+      padding: 12px;
+    }
+    .wheel-drawer.collapsed .wheel-body { display: none; }
+    .wheel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .wheel-header .panel-title { margin: 0; }
+    .wheel-toggle {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .wheel-body {
+      position: relative;
+      width: 100%;
+      max-width: 320px;
+      margin: 0 auto;
+      aspect-ratio: 1 / 1;
+    }
+    .wheel-peephole {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 45%; height: 45%;
+      border-radius: 50%;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: background 0.18s ease;
+      z-index: 1;
+    }
+    .wheel-peephole.empty { background: #fff; }
+    .wheel-peephole .pp-color-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: #111;
+      text-shadow: 0 0 4px rgba(255,255,255,0.6);
+      margin-top: 2px;
+    }
+    .wheel-peephole .pp-color-name.light { color: #fff; text-shadow: 0 0 4px rgba(0,0,0,0.6); }
+    .wheel-peephole .pp-color-rgb {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: rgba(0,0,0,0.7);
+      margin-top: 4px;
+    }
+    .wheel-peephole .pp-color-rgb.light { color: rgba(255,255,255,0.85); }
+    .wheel-peephole .pp-empty-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 0 8px;
+      line-height: 1.4;
+    }
+    .wheel-dot {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 16%; height: 16%;
+      margin-top: -8%; margin-left: -8%;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255,255,255,0.85);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18), inset 0 -2px 4px rgba(0,0,0,0.15);
+      cursor: pointer;
+      transform-origin: center;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wheel-dot.active {
+      transform: scale(1.6);
+      border-color: var(--ink);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.28), inset 0 -2px 4px rgba(0,0,0,0.15);
+      z-index: 2;
+    }
+    .wheel-peephole.has-color .pp-empty-hint { display: none; }
+    .wheel-peephole:not(.has-color) .pp-color-name,
+    .wheel-peephole:not(.has-color) .pp-color-rgb { display: none; }
+
+    @media (max-width: 700px) {
+      .wheel-body { max-width: 240px; }
+    }
   </style>
 </head>
 <body>
@@ -451,8 +547,20 @@
       <div class="layout">
 
         <div class="panel">
-          <p class="panel-title" data-i18n="pigmentsTitle">Pigments — tap or hold to add parts</p>
-          <div id="pigments" class="pigments"></div>
+          <div class="wheel-drawer" id="wheelDrawer">
+            <div class="wheel-header">
+              <p class="panel-title" data-i18n="paletteTitle">调色盘 — 悬浮查看颜色，点击或长按添加</p>
+              <button type="button" id="wheelToggle" class="wheel-toggle" data-i18n="paletteCollapse">收起</button>
+            </div>
+            <div class="wheel-body">
+              <div id="wheelDots" class="wheel-dots"></div>
+              <div class="wheel-peephole empty" id="wheelPeephole">
+                <div class="pp-empty-hint" data-i18n="palettePeepholeHint">悬浮 / 点击查看</div>
+                <div class="pp-color-name" id="ppName"></div>
+                <div class="pp-color-rgb" id="ppRgb"></div>
+              </div>
+            </div>
+          </div>
 
           <p class="panel-title" style="margin-top: 18px;" data-i18n="recipeTitle">Mix recipe</p>
           <div id="recipe" class="recipe"></div>
@@ -576,6 +684,10 @@
           subtitle: '基于 Kubelka-Munk 模型的真实颜料减色混合 · 干湿晕染 · 厚涂堆叠',
           srOnlyDesc: '交互式颜料调色板，支持减色法颜料混合、干湿切换、湿画法融合、厚涂堆叠、长按增减份数以及画笔颜料累加。',
           pigmentsTitle: '颜料 — 点击或长按增加份数',
+          paletteTitle: '调色盘 — 悬浮查看颜色，点击或长按添加',
+          paletteCollapse: '收起',
+          paletteExpand: '展开调色盘',
+          palettePeepholeHint: '悬浮 / 点击查看',
           recipeTitle: '调配配方',
           resultingColor: '混合颜色',
           clearBtn: '清空',
@@ -613,6 +725,10 @@
           subtitle: 'Real pigment subtractive mixing (Kubelka-Munk) · wet blending · impasto stacking',
           srOnlyDesc: 'Interactive paint mixing palette with subtractive pigment mixing, an on/off wetness toggle, wet-on-wet blending, impasto, press-and-hold part controls, and accumulating brush loads.',
           pigmentsTitle: 'Pigments — tap or hold to add parts',
+          paletteTitle: 'Palette — hover to preview, click or hold to add',
+          paletteCollapse: 'Collapse',
+          paletteExpand: 'Show palette',
+          palettePeepholeHint: 'Hover / tap to preview',
           recipeTitle: 'Mix recipe',
           resultingColor: 'Resulting color',
           clearBtn: 'Clear',
@@ -662,24 +778,109 @@
         return (I18N[currentLang] && I18N[currentLang].pigments[enKey]) || enKey;
       }
 
+      const WHEEL_LAYOUT = [
+        // inner ring, 6 dots, radius factor 0.32
+        { ring: 'inner', angle:   0, key: 'Orange' },
+        { ring: 'inner', angle:  60, key: 'Cadmium Yellow' },
+        { ring: 'inner', angle: 120, key: 'Lemon Yellow' },
+        { ring: 'inner', angle: 180, key: 'Yellow Ochre' },
+        { ring: 'inner', angle: 240, key: 'Burnt Umber' },
+        { ring: 'inner', angle: 300, key: 'Titanium White' },
+        // outer ring, 12 dots, radius factor 0.80
+        { ring: 'outer', angle:   0, key: 'Vermilion' },
+        { ring: 'outer', angle:  30, key: 'Cadmium Red' },
+        { ring: 'outer', angle:  60, key: 'Magenta' },
+        { ring: 'outer', angle:  90, key: 'Dioxazine Violet' },
+        { ring: 'outer', angle: 120, key: 'Ultramarine' },
+        { ring: 'outer', angle: 150, key: 'Prussian Blue' },
+        { ring: 'outer', angle: 180, key: 'Cerulean Blue' },
+        { ring: 'outer', angle: 210, key: 'Phthalo Green' },
+        { ring: 'outer', angle: 240, key: "Payne’s Grey" },
+        { ring: 'outer', angle: 270, key: 'Ivory Black' },
+        { ring: 'outer', angle: 300, key: 'Burnt Sienna' },
+        { ring: 'outer', angle: 330, key: 'Light Red' },
+      ];
+
       // ---- wet mode state ----
       let wetMode=true;
 
       let recipe={};
       let brush=null;
 
-      const pigEl=document.getElementById('pigments');
-      function buildPigmentButtons(){
-        pigEl.innerHTML='';
-        Object.keys(PIGMENTS).forEach(name=>{
-          const b=document.createElement('button');b.type='button';
-          b.className='pigment-btn';
-          b.innerHTML=`<span class="pigment-dot" style="background:${SWATCH[name]}"></span><span class="pigment-name">${pigmentName(name)}</span>`;
-          holdRepeat(b,()=>{recipe[name]=(recipe[name]||0)+1;render();});
-          pigEl.appendChild(b);
+      const wheelEl = document.getElementById('wheelDots');
+      const peepEl  = document.getElementById('wheelPeephole');
+      const ppName  = document.getElementById('ppName');
+      const ppRgb   = document.getElementById('ppRgb');
+
+      const RADIUS = { inner: 32, outer: 80 };   // % of half wheel-box
+
+      function buildWheel() {
+        wheelEl.innerHTML = '';
+        WHEEL_LAYOUT.forEach(({ ring, angle, key }) => {
+          const rgb = PIGMENTS[key];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'wheel-dot';
+          btn.style.background = SWATCH[key];
+          btn.dataset.key = key;
+          const rad = (angle - 90) * Math.PI / 180;   // 0° = top
+          const r = RADIUS[ring];                       // percent of half-width
+          const x = 50 + r * Math.cos(rad);             // %
+          const y = 50 + r * Math.sin(rad);
+          btn.style.left = x + '%';
+          btn.style.top  = y + '%';
+          // hover / touch — show in peephole
+          const show = () => {
+            wheelEl.querySelectorAll('.wheel-dot').forEach(d => d.classList.remove('active'));
+            btn.classList.add('active');
+            peepEl.classList.remove('empty');
+            peepEl.classList.add('has-color');
+            peepEl.style.background = SWATCH[key];
+            const displayName = pigmentName(key);
+            ppName.textContent = displayName;
+            const [R,G,B] = rgb;
+            ppRgb.textContent = `RGB(${R}, ${G}, ${B})`;
+            // text contrast: if pigment is dark, light text; else dark text
+            const lum = (0.299*R + 0.587*G + 0.114*B) / 255;
+            const light = lum < 0.55;
+            ppName.classList.toggle('light', light);
+            ppRgb.classList.toggle('light', light);
+          };
+          const hide = () => {
+            btn.classList.remove('active');
+            peepEl.classList.remove('has-color');
+            peepEl.classList.add('empty');
+            ppName.textContent = '';
+            ppRgb.textContent = '';
+          };
+          btn.addEventListener('mouseenter', show);
+          btn.addEventListener('mouseleave', hide);
+          btn.addEventListener('focus', show);
+          btn.addEventListener('blur', hide);
+          btn.addEventListener('touchstart', () => { show(); }, { passive: true });
+          btn.addEventListener('touchend',   () => { setTimeout(hide, 600); });
+          // click + long-press add parts (preserve existing behavior)
+          holdRepeat(btn, () => { recipe[key] = (recipe[key]||0) + 1; render(); });
+          wheelEl.appendChild(btn);
         });
       }
-      buildPigmentButtons();
+      buildWheel();
+
+      const drawer = document.getElementById('wheelDrawer');
+      const wheelToggleBtn = document.getElementById('wheelToggle');
+      const COLLAPSE_LS = 'wcp.wheelCollapsed';
+      function applyDrawerState(collapsed) {
+        drawer.classList.toggle('collapsed', collapsed);
+        wheelToggleBtn.textContent = collapsed ? t('paletteExpand') : t('paletteCollapse');
+        try { localStorage.setItem(COLLAPSE_LS, collapsed ? '1' : '0'); } catch(e){}
+      }
+      wheelToggleBtn.addEventListener('click', () => {
+        applyDrawerState(!drawer.classList.contains('collapsed'));
+      });
+      try {
+        if (localStorage.getItem(COLLAPSE_LS) === '1') applyDrawerState(true);
+      } catch(e){}
+      applyDrawerState(drawer.classList.contains('collapsed'));
 
       const recipeEl=document.getElementById('recipe');
       const swatchEl=document.getElementById('swatch');
@@ -743,10 +944,14 @@
         });
 
         // Re-render data-driven sections that use pigment names
-        buildPigmentButtons();
+        buildWheel();
         render();
         applyToggle();        // refreshes wethint + canvasinfo to current state in new lang
         updateLoaded();       // refreshes loaded info in new lang
+        // Re-sync drawer toggle button label after data-i18n walk reset it
+        if (typeof applyDrawerState === 'function') {
+          applyDrawerState(drawer.classList.contains('collapsed'));
+        }
       }
 
       // Wire up the lang switch buttons
