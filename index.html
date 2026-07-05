@@ -102,11 +102,13 @@
       display: flex;
       gap: 20px;
       flex-wrap: wrap;
-      align-items: flex-start;
+      align-items: stretch;
     }
 
     .panel { flex: 1 1 340px; max-width: 420px; min-width: 280px; }
-    .canvas-panel { flex: 1 1 340px; min-width: 280px; }
+    .canvas-panel { flex: 1 1 340px; min-width: 280px; display: flex; flex-direction: column; }
+
+    .canvas-panel .canvas-frame { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; }
 
     .panel-title {
       font-size: 14px;
@@ -315,11 +317,14 @@
       border-radius: 24px;
       background: linear-gradient(135deg, #ff6fa5, #ffd447, #59d17a, #4aa8ff, #a06bff);
       box-shadow: var(--shadow-pop);
+      width: 100%;
     }
     #canvas {
       display: block;
-      width: 100%;
-      height: auto;
+      width: auto;
+      height: 100%;
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
       border-radius: 18px;
       background: #faf8f2;
       cursor: crosshair;
