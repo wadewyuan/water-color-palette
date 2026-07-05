@@ -2,1235 +2,924 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>颜料调色板 v4</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>魔法调色乐园 v5</title>
   <style>
     :root {
-      --bg: #f5f2eb;
-      --surface-1: #ffffff;
-      --surface-2: #faf8f2;
-      --ink: #2d2a26;
-      --text-secondary: #6b655d;
-      --text-muted: #9a948a;
-      --border: #d8d3cb;
-      --border-strong: #b8b2a8;
-      --accent: #c45c3e;
-      --accent-hover: #a94b30;
-      --fill-accent: #378ADD;
-      --font-mono: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas, monospace;
-      --radius: 12px;
-      --shadow: 0 4px 20px rgba(0,0,0,0.06);
+      --sky-1: #cdeaff;
+      --sky-2: #ffe9f3;
+      --card: #ffffff;
+      --ink: #3a3357;
+      --text-soft: #7a739b;
+      --sun: #ffd447;
+      --berry: #ff6fa5;
+      --grass: #59d17a;
+      --ocean: #4aa8ff;
+      --radius-big: 28px;
+      --radius-btn: 999px;
+      --shadow-pop: 0 6px 0 rgba(58, 51, 87, 0.12), 0 14px 30px rgba(74, 118, 200, 0.16);
+      --font-fun: "Baloo 2", "Comic Sans MS", "Chalkboard SE", "Marker Felt",
+                  "PingFang SC", "Microsoft YaHei", ui-rounded, sans-serif;
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-    }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
 
     body {
-      font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
+      font-family: var(--font-fun);
       color: var(--ink);
-      padding: 24px;
+      background:
+        radial-gradient(700px 380px at 12% -6%, rgba(255,212,71,0.35), transparent 60%),
+        radial-gradient(640px 420px at 108% 12%, rgba(255,111,165,0.25), transparent 62%),
+        linear-gradient(160deg, var(--sky-1), var(--sky-2));
+      background-attachment: fixed;
+      padding: 14px;
       display: flex;
       justify-content: center;
       align-items: flex-start;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     .card {
       width: 100%;
-      max-width: 880px;
-      background: var(--surface-1);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      border: 1px solid var(--border);
-      padding: 24px;
+      max-width: 920px;
+      background: var(--card);
+      border-radius: var(--radius-big);
+      box-shadow: var(--shadow-pop);
+      border: 3px solid #fff;
+      padding: 18px 18px 22px;
+    }
+
+    header.top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
     }
 
     h1 {
-      margin: 0 0 4px;
-      font-size: 22px;
-      letter-spacing: 1px;
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #ff6fa5, #ff9f43, #59d17a, #4aa8ff, #a06bff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
 
-    .subtitle {
-      color: var(--text-secondary);
-      font-size: 13px;
-      margin-bottom: 20px;
-    }
+    .subtitle { font-size: 11px; color: var(--text-soft); margin: 2px 0 0; }
 
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    .lang-switch {
-      display: inline-flex;
-      gap: 4px;
-      align-items: center;
-      flex-shrink: 0;
-    }
-
-    .lang-switch button {
-      padding: 4px 10px;
-      font-size: 12px;
-      border-radius: 999px;
-      line-height: 1.2;
-      min-width: 34px;
-    }
-
-    .lang-switch button.active {
-      background: var(--ink);
-      color: #fff;
-      border-color: var(--ink);
-    }
+    .top-buttons { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
 
     button {
       font-family: inherit;
-      border: 1px solid var(--border);
+      font-weight: 700;
+      border: 3px solid rgba(58,51,87,0.14);
       background: #fff;
-      border-radius: 8px;
+      border-radius: var(--radius-btn);
       color: var(--ink);
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
       touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
       user-select: none;
+      -webkit-user-select: none;
     }
+    button:active { transform: scale(0.93); }
 
-    button:hover {
-      background: var(--surface-2);
-      border-color: var(--border-strong);
+    .chip-btn {
+      padding: 6px 12px;
+      font-size: 13px;
+      min-height: 36px;
     }
-
-    button:active {
-      transform: translateY(1px);
-    }
-
-    button#load {
-      background: var(--ink);
-      color: #fff;
-      border-color: var(--ink);
-    }
-
-    button#load:hover {
-      background: #4a4640;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--ink);
-    }
-
-    input[type="checkbox"] {
-      accent-color: var(--fill-accent);
-    }
+    .chip-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
 
     .layout {
       display: flex;
-      gap: 24px;
+      gap: 20px;
       flex-wrap: wrap;
       align-items: flex-start;
     }
 
-    .panel {
-      flex: 1 1 380px;
-      max-width: 440px;
-      min-width: 280px;
-    }
+    .panel { flex: 1 1 340px; max-width: 420px; min-width: 280px; }
+    .canvas-panel { flex: 1 1 340px; min-width: 280px; }
 
     .panel-title {
-      font-size: 13px;
-      color: var(--text-secondary);
-      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-soft);
+      margin: 0 0 8px;
     }
 
-    .pigments {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
-      gap: 10px;
-    }
-
-    .pigment-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      padding: 10px 4px;
-      font-size: 11px;
-      line-height: 1.25;
-      border-radius: 10px;
-    }
-
-    .pigment-dot {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      border: 0.5px solid var(--border-strong);
-      box-shadow: inset 0 -2px 4px rgba(0,0,0,0.08);
-    }
-
-    .pigment-name {
-      color: var(--text-secondary);
-      text-align: center;
-    }
-
-    .recipe {
-      min-height: 44px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .recipe-empty {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .recipe-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      padding: 6px 8px;
-      background: var(--surface-2);
-      border-radius: 8px;
-    }
-
-    .recipe-dot {
-      width: 14px;
-      height: 14px;
-      border-radius: 3px;
-      border: 0.5px solid var(--border);
-    }
-
-    .recipe-name { flex: 1; }
-
-    .recipe-count {
-      min-width: 46px;
-      text-align: center;
-      font-family: var(--font-mono);
-    }
-
-    .recipe-row button {
-      padding: 0 10px;
-      font-size: 15px;
-      line-height: 1;
-    }
-
-    .result-row {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-top: 16px;
-      padding: 14px;
-      background: var(--surface-2);
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-    }
-
-    #swatch {
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      border: 0.5px solid var(--border-strong);
-      background: var(--surface-1);
-      box-shadow: inset 0 0 8px rgba(0,0,0,0.04);
-    }
-
-    .result-info {
-      flex: 1;
-    }
-
-    .result-label {
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-
-    #hex {
-      font-size: 15px;
-      font-weight: 500;
-      font-family: var(--font-mono);
-      margin-top: 2px;
-    }
-
-    .result-row button,
-    .canvas-actions button,
-    #rinse,
-    #dry {
-      padding: 8px 14px;
-      font-size: 13px;
-    }
-
-    .brush-row,
-    .wet-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 16px;
-    }
-
-    .wet-row {
-      margin-top: 12px;
-      transition: opacity 0.15s;
-    }
-
-    .wet-row.disabled {
-      opacity: 0.4;
-      pointer-events: none;
-    }
-
-    .brush-row label,
-    .wet-row label {
-      font-size: 13px;
-      color: var(--text-secondary);
-      white-space: nowrap;
-    }
-
-    #brushval,
-    #wetval {
-      font-size: 13px;
-      min-width: 42px;
-      font-family: var(--font-mono);
-      color: var(--text-secondary);
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .toggle-row span {
-      font-size: 13px;
-      color: var(--text-secondary);
-    }
-
-    .switch {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      cursor: pointer;
-      width: 40px;
-      height: 22px;
-      flex-shrink: 0;
-    }
-
-    .switch input {
-      position: absolute;
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      border-radius: 999px;
-      background: var(--border-strong);
-      transition: background 0.15s;
-    }
-
-    .slider::before {
-      content: "";
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #fff;
-      transition: left 0.15s;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
-    }
-
-    .switch input:checked + .slider {
-      background: var(--fill-accent);
-    }
-
-    .switch input:checked + .slider::before {
-      left: 20px;
-    }
-
-    .hint {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin: 6px 0 0;
-    }
-
-    #loaded {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin: 10px 0 0;
-    }
-
-    .button-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .button-row button {
-      flex: 1;
-    }
-
-    .button-row button.secondary {
-      flex: 0 0 auto;
-      padding: 0 12px;
-    }
-
-    .canvas-panel {
-      flex: 0 0 auto;
-    }
-
-    .canvas-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-
-    .canvas-header span {
-      font-size: 13px;
-      color: var(--text-secondary);
-    }
-
-    .canvas-actions {
-      display: flex;
-      gap: 6px;
-    }
-
-    #canvas {
-      border-radius: var(--radius);
-      border: 0.5px solid var(--border);
-      background: var(--surface-2);
-      cursor: crosshair;
-      touch-action: none;
-      box-shadow: inset 0 0 30px rgba(0,0,0,0.03);
-      max-width: 100%;
-    }
-
-    @media (max-width: 700px) {
-      body { padding: 12px; }
-      .card { padding: 16px; }
-      .layout { flex-direction: column; }
-      .panel { max-width: none; }
-      .canvas-panel { width: 100%; }
-      #canvas { width: 100%; height: auto; }
-    }
-
-    .wheel-drawer {
-      margin-top: 18px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--surface-2);
+    /* ---- color wheel ---- */
+    .wheel-wrap {
+      background: linear-gradient(180deg, #fff8fd, #f2f8ff);
+      border: 3px dashed rgba(160,107,255,0.25);
+      border-radius: var(--radius-big);
       padding: 12px;
     }
-    .wheel-drawer.collapsed .wheel-body { display: none; }
-    .wheel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      gap: 8px;
-    }
-    .wheel-header .panel-title { margin: 0; }
-    .wheel-toggle {
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
+
     .wheel-body {
       position: relative;
       width: 100%;
       max-width: 320px;
       margin: 0 auto;
       aspect-ratio: 1 / 1;
+      touch-action: none;
     }
-    .wheel-peephole {
+
+    .wheel-body svg.wheel-svg { display: block; width: 100%; height: auto; }
+
+    .wheel-seg {
+      fill: var(--seg-fill, #888);
+      stroke: #ffffff;
+      stroke-width: 1.4;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease;
+      transform-origin: 100px 100px;
+      outline: none;
+    }
+    .wheel-seg:hover, .wheel-seg.active {
+      transform: scale(1.05);
+      filter: brightness(1.1) drop-shadow(0 2px 5px rgba(0,0,0,0.28));
+    }
+
+    /* the magic mixing pot */
+    .mix-pot {
       position: absolute;
       top: 50%; left: 50%;
       transform: translate(-50%, -50%);
-      width: 36%; height: 36%;
+      width: 34%; height: 34%;
       border-radius: 50%;
       background: #fff;
-      border: 1px solid var(--border-strong);
-      box-shadow: inset 0 0 18px rgba(0,0,0,0.05);
+      border: 4px solid #fff;
+      box-shadow: 0 3px 0 rgba(58,51,87,0.12), inset 0 -6px 12px rgba(0,0,0,0.10);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       pointer-events: none;
-      transition: background 0.18s ease;
+      transition: background 0.2s ease;
       z-index: 1;
+      text-align: center;
     }
-    .wheel-peephole.empty { background: #fff; }
-    .wheel-peephole .pp-color-name {
-      font-size: 11px;
-      font-weight: 500;
-      color: #111;
-      text-shadow: 0 0 4px rgba(255,255,255,0.6);
+    .mix-pot .pot-emoji { font-size: 26px; line-height: 1; }
+    .mix-pot .pot-hint {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-soft);
+      padding: 0 6px;
+      line-height: 1.3;
       margin-top: 2px;
     }
-    .wheel-peephole .pp-color-name.light { color: #fff; text-shadow: 0 0 4px rgba(0,0,0,0.6); }
-    .wheel-peephole .pp-color-rgb {
-      font-size: 9px;
-      font-family: var(--font-mono);
-      color: rgba(0,0,0,0.7);
-      margin-top: 4px;
+    .mix-pot.has-color .pot-emoji,
+    .mix-pot.has-color .pot-hint { display: none; }
+
+    @keyframes potBounce {
+      0%   { transform: translate(-50%, -50%) scale(1); }
+      35%  { transform: translate(-50%, -50%) scale(1.18); }
+      65%  { transform: translate(-50%, -50%) scale(0.94); }
+      100% { transform: translate(-50%, -50%) scale(1); }
     }
-    .wheel-peephole .pp-color-rgb.light { color: rgba(255,255,255,0.85); }
-    .wheel-peephole .pp-empty-hint {
-      font-size: 10px;
-      color: var(--text-muted);
+    .mix-pot.bounce { animation: potBounce 0.4s ease; }
+
+    .rinse-row { display: flex; justify-content: center; margin-top: 10px; }
+    #rinse {
+      padding: 10px 22px;
+      font-size: 16px;
+      min-height: 52px;
+      background: linear-gradient(180deg, #eaf6ff, #d8eeff);
+      border-color: rgba(74,168,255,0.4);
+    }
+
+    /* ---- recipe chips ---- */
+    .recipe {
+      min-height: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .recipe-empty { font-size: 12px; color: var(--text-soft); text-align: center; }
+
+    .recipe-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      padding: 6px 8px;
+      background: #f7f5ff;
+      border-radius: 16px;
+      border: 2px solid rgba(160,107,255,0.15);
+    }
+    .recipe-dot {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      flex-shrink: 0;
+    }
+    .recipe-name { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .recipe-count {
+      min-width: 44px;
       text-align: center;
-      padding: 0 8px;
-      line-height: 1.4;
+      font-weight: 800;
+      font-size: 15px;
     }
-    .wheel-body svg.wheel-svg {
+    .recipe-row button {
+      width: 44px; height: 44px;
+      font-size: 22px;
+      line-height: 1;
+      flex-shrink: 0;
+      border-radius: 50%;
+    }
+    .recipe-row button[data-p] { background: #eafff0; border-color: rgba(89,209,122,0.5); }
+    .recipe-row button[data-m] { background: #fff0f4; border-color: rgba(255,111,165,0.5); }
+
+    #hexline {
+      font-size: 10px;
+      color: var(--text-soft);
+      text-align: center;
+      margin: 6px 0 0;
+      font-family: monospace;
+    }
+
+    /* ---- brush + wet controls ---- */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .control-group { display: flex; gap: 8px; align-items: center; }
+    .control-label { font-size: 13px; font-weight: 700; color: var(--text-soft); }
+
+    .size-btn {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: #fff;
+    }
+    .size-btn .dot { border-radius: 50%; background: var(--ink); transition: background 0.15s; }
+    .size-btn[data-size="s"] .dot { width: 10px; height: 10px; }
+    .size-btn[data-size="m"] .dot { width: 20px; height: 20px; }
+    .size-btn[data-size="l"] .dot { width: 34px; height: 34px; }
+    .size-btn.active { background: var(--sun); border-color: #e8b400; }
+
+    .mode-btn {
+      padding: 10px 16px;
+      font-size: 15px;
+      min-height: 52px;
+    }
+    .mode-btn.active { background: var(--ocean); border-color: #2f86dd; color: #fff; }
+    .mode-btn#modeDry.active { background: var(--sun); border-color: #e8b400; color: var(--ink); }
+
+    /* ---- canvas ---- */
+    .canvas-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .canvas-actions { display: flex; gap: 8px; }
+    .canvas-actions button {
+      padding: 8px 16px;
+      font-size: 15px;
+      min-height: 52px;
+      position: relative;
+      overflow: hidden;
+    }
+    #dry { background: #fffbe8; border-color: rgba(255,212,71,0.6); }
+    #wipe { background: #ffeef3; border-color: rgba(255,111,165,0.5); }
+
+    /* hold-to-erase progress ring */
+    #wipe .hold-fill {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(255,111,165,0.45), rgba(255,111,165,0.45));
+      transform-origin: left;
+      transform: scaleX(0);
+      pointer-events: none;
+    }
+    #wipe span.lbl { position: relative; z-index: 1; }
+
+    .canvas-frame {
+      padding: 6px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #ff6fa5, #ffd447, #59d17a, #4aa8ff, #a06bff);
+      box-shadow: var(--shadow-pop);
+    }
+    #canvas {
       display: block;
       width: 100%;
       height: auto;
-      max-width: 320px;
-      margin: 0 auto;
+      border-radius: 18px;
+      background: #faf8f2;
+      cursor: crosshair;
+      touch-action: none;
     }
-    .wheel-seg {
-      fill: var(--seg-fill, #888);
-      stroke: rgba(255,255,255,0.9);
-      stroke-width: 0.6;
-      cursor: pointer;
-      transition: transform 0.15s ease, filter 0.15s ease, stroke 0.15s ease;
-      transform-origin: 100px 100px;  /* SVG user space center; no transform-box so it stays in SVG coords */
-      outline: none;
-    }
-    .wheel-seg:hover,
-    .wheel-seg.active {
-      transform: scale(1.04);
-      filter: brightness(1.08) drop-shadow(0 2px 4px rgba(0,0,0,0.25));
-      stroke: var(--ink);
-      stroke-width: 1.2;
-    }
-    /* push outer ring out a touch more on hover for stronger affordance */
-    .wheel-seg.outer.active { transform: scale(1.06); }
+    .hint { font-size: 11px; color: var(--text-soft); margin: 8px 0 0; text-align: center; }
 
-    .wheel-peephole.has-color .pp-empty-hint { display: none; }
-    .wheel-peephole:not(.has-color) .pp-color-name,
-    .wheel-peephole:not(.has-color) .pp-color-rgb { display: none; }
+    @media (max-width: 720px) {
+      body { padding: 8px; }
+      .card { padding: 14px 12px 18px; }
+      .layout { flex-direction: column; }
+      .panel { max-width: none; }
+      h1 { font-size: 20px; }
+      .wheel-body { max-width: 280px; }
+    }
 
-    @media (max-width: 700px) {
-      .wheel-body { max-width: 240px; }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 12px;">
+    <header class="top">
       <div>
-        <h1 data-i18n="pageTitle">🎨 颜料调色板 v4</h1>
-        <p class="subtitle" data-i18n="subtitle">基于 Kubelka-Munk 模型的真实颜料减色混合 · 干湿晕染 · 厚涂堆叠</p>
+        <h1 data-i18n="pageTitle">🌈 魔法调色乐园</h1>
+        <p class="subtitle" data-i18n="subtitle">真实颜料混色（Kubelka-Munk）· 点一下颜色就能画！</p>
       </div>
-      <div class="lang-switch" role="group" aria-label="语言切换 / Language switch">
-        <button type="button" data-lang="zh-CN" class="active">中</button>
-        <button type="button" data-lang="en">EN</button>
+      <div class="top-buttons">
+        <button type="button" id="soundToggle" class="chip-btn" aria-label="sound">🔊</button>
+        <button type="button" data-lang="zh-CN" class="chip-btn active">中</button>
+        <button type="button" data-lang="en" class="chip-btn">EN</button>
       </div>
-    </div>
+    </header>
 
-    <div style="padding: 1rem 0;">
-      <h2 class="sr-only" data-i18n="srOnlyDesc">交互式颜料调色板，支持减色法颜料混合、干湿切换、湿画法融合、厚涂堆叠、长按增减份数以及画笔颜料累加。</h2>
-
-      <div class="layout">
-
-        <div class="panel">
-          <div class="wheel-drawer" id="wheelDrawer">
-            <div class="wheel-header">
-              <p class="panel-title" data-i18n="paletteTitle">调色盘 — 悬浮查看颜色，点击或长按添加</p>
-              <button type="button" id="wheelToggle" class="wheel-toggle" data-i18n="paletteCollapse">收起</button>
-            </div>
-            <div class="wheel-body">
-              <svg class="wheel-svg" id="wheelSvg" viewBox="-6 -6 212 212" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Color palette">
-                <g id="wheelSegs"></g>
-              </svg>
-              <div class="wheel-peephole empty" id="wheelPeephole">
-                <div class="pp-empty-hint" data-i18n="palettePeepholeHint">悬浮 / 点击查看</div>
-                <div class="pp-color-name" id="ppName"></div>
-                <div class="pp-color-rgb" id="ppRgb"></div>
-              </div>
+    <div class="layout">
+      <div class="panel">
+        <div class="wheel-wrap">
+          <p class="panel-title" data-i18n="paletteTitle">🎨 点一下颜色，多点几个会混在一起！</p>
+          <div class="wheel-body">
+            <svg class="wheel-svg" id="wheelSvg" viewBox="-6 -6 212 212" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Color palette">
+              <g id="wheelSegs"></g>
+            </svg>
+            <div class="mix-pot" id="mixPot">
+              <div class="pot-emoji">👆</div>
+              <div class="pot-hint" data-i18n="potHint">点一个颜色吧！</div>
             </div>
           </div>
-
-          <p class="panel-title" style="margin-top: 18px;" data-i18n="recipeTitle">Mix recipe</p>
-          <div id="recipe" class="recipe"></div>
-
-          <div class="result-row">
-            <div id="swatch"></div>
-            <div class="result-info">
-              <div class="result-label" data-i18n="resultingColor">Resulting color</div>
-              <div id="hex">—</div>
-            </div>
-            <button id="clear" data-i18n="clearBtn">Clear</button>
+          <div class="rinse-row">
+            <button type="button" id="rinse"><span data-i18n="rinseBtn">🫧 洗一洗，换新颜色</span></button>
           </div>
-
-          <div class="brush-row">
-            <label data-i18n="brushLabel">Brush</label>
-            <input type="range" id="brush" min="6" max="40" value="18" step="1" style="flex:1;">
-            <span id="brushval">18px</span>
-          </div>
-
-          <div class="toggle-row">
-            <span data-i18n="wetModeLabel">Wet mode (晕染)</span>
-            <label class="switch">
-              <input type="checkbox" id="wettoggle">
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="wet-row" id="wetrow">
-            <label data-i18n="wetnessLabel">Wetness</label>
-            <input type="range" id="wet" min="0" max="100" value="90" step="1" style="flex:1;">
-            <span id="wetval">90%</span>
-          </div>
-          <p class="hint" id="wethint" data-i18n="wetHint">Wet = thin, merges with wet paint underneath. Dry = thick, opaque, stacks (impasto).</p>
-
-          <p id="loaded" data-i18n="loadedEmpty">Brush is empty — build a mix and load it.</p>
-          <button id="load" data-i18n="loadBtn">Load brush from mix</button>
-          <p class="hint" data-i18n="loadHint">Same mix reloads add paint. A different mix replaces the brush color.</p>
         </div>
 
-        <div class="canvas-panel">
-          <div class="canvas-header">
-            <span data-i18n="canvasLabel">Canvas</span>
-            <div class="canvas-actions">
-              <button id="dry" data-i18n="dryBtn">Dry it</button>
-              <button id="wipe" data-i18n="wipeBtn">Wipe</button>
-            </div>
+        <div id="recipe" class="recipe"></div>
+        <p id="hexline">—</p>
+
+        <div class="controls-row">
+          <div class="control-group" role="group" aria-label="brush size">
+            <span class="control-label" data-i18n="brushLabel">笔刷</span>
+            <button type="button" class="size-btn" data-size="s" aria-label="small"><span class="dot"></span></button>
+            <button type="button" class="size-btn active" data-size="m" aria-label="medium"><span class="dot"></span></button>
+            <button type="button" class="size-btn" data-size="l" aria-label="large"><span class="dot"></span></button>
           </div>
-          <canvas id="canvas" width="320" height="360"></canvas>
-          <p class="hint" id="canvasinfo" data-i18n="canvasInfoWet">Fresh strokes stay wet for a few seconds, then dry.</p>
+          <div class="control-group" role="group" aria-label="paint mode">
+            <button type="button" class="mode-btn active" id="modeWet" data-i18n="wetBtn">💧 晕染</button>
+            <button type="button" class="mode-btn" id="modeDry" data-i18n="dryModeBtn">☀️ 清晰</button>
+          </div>
         </div>
       </div>
+
+      <div class="canvas-panel">
+        <div class="canvas-header">
+          <span class="panel-title" style="margin:0" data-i18n="canvasLabel">🖼️ 画布</span>
+          <div class="canvas-actions">
+            <button type="button" id="dry"><span data-i18n="dryBtn">🌬️ 吹干</span></button>
+            <button type="button" id="wipe"><span class="hold-fill"></span><span class="lbl" data-i18n="wipeBtn">🧽 擦掉（按住）</span></button>
+          </div>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="canvas" width="640" height="640"></canvas>
+        </div>
+        <p class="hint" id="canvasinfo" data-i18n="canvasInfoWet">湿湿的颜料会互相晕开，过一会儿就干啦。</p>
+      </div>
     </div>
-
-    <script>
-    // 阻止 iPad / iOS 上的双击缩放
-    let lastTouchEnd = 0;
-    document.addEventListener('touchend', function(e) {
-      const now = Date.now();
-      if (now - lastTouchEnd <= 300) {
-        e.preventDefault();
-      }
-      lastTouchEnd = now;
-    }, { passive: false });
-
-    (function(){
-      const PIGMENTS={
-        'Cadmium Red':[200,30,35],'Cadmium Yellow':[252,210,40],'Ultramarine':[40,55,150],
-        'Phthalo Green':[10,120,90],'Burnt Umber':[95,55,35],'Titanium White':[252,250,245],
-        'Ivory Black':[25,25,28],'Magenta':[210,30,120],
-        'Lemon Yellow':[248,232,90],'Yellow Ochre':[188,139,61],
-        'Prussian Blue':[0,49,83],'Burnt Sienna':[123,63,31],'Payne\u2019s Grey':[83,104,120],
-        'Vermilion':[227,66,52],'Dioxazine Violet':[92,42,109],'Light Red':[224,120,86],
-        'Cerulean Blue':[95,158,160],'Orange':[255,140,0]
-      };
-      const SWATCH={
-        'Cadmium Red':'#c8201f','Cadmium Yellow':'#fcd228','Ultramarine':'#28379c',
-        'Phthalo Green':'#0a785a','Burnt Umber':'#5f3723','Titanium White':'#fcfaf5',
-        'Ivory Black':'#19191c','Magenta':'#d21e78',
-        'Lemon Yellow':'#f8e85a','Yellow Ochre':'#bc8b3d',
-        'Prussian Blue':'#003153','Burnt Sienna':'#7b3f1f','Payne\u2019s Grey':'#536878',
-        'Vermilion':'#e34234','Dioxazine Violet':'#5c2a6d','Light Red':'#e07856',
-        'Cerulean Blue':'#5f9ea0','Orange':'#ff8c00'
-      };
-
-      function srgb2lin(c){c/=255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
-      function lin2srgb(c){c=c<=0.0031308?c*12.92:1.055*Math.pow(c,1/2.4)-0.055;return Math.max(0,Math.min(255,Math.round(c*255)));}
-      function R2KS(R){R=Math.max(0.0001,Math.min(0.9999,R));return (1-R)*(1-R)/(2*R);}
-      function KS2R(ks){return 1+ks-Math.sqrt(ks*ks+2*ks);}
-      function ksMix(rgbs,weights){
-        const tot=weights.reduce((a,b)=>a+b,0); if(tot===0)return rgbs[0];
-        const ks=[0,0,0];
-        for(let i=0;i<rgbs.length;i++){const w=weights[i]/tot;for(let c=0;c<3;c++)ks[c]+=w*R2KS(srgb2lin(rgbs[i][c]));}
-        return ks.map(k=>lin2srgb(KS2R(k)));
-      }
-      function mixRecipe(items){if(!items.length)return null;return ksMix(items.map(i=>PIGMENTS[i.pig]),items.map(i=>i.parts));}
-      const hex=rgb=>'#'+rgb.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
-
-      function holdRepeat(el,fn){
-        let t1=null,t2=null;
-        const stop=()=>{clearTimeout(t1);clearInterval(t2);t1=t2=null;};
-        const startFn=(e)=>{if(e.cancelable)e.preventDefault();if(t1||t2)return;fn();t1=setTimeout(()=>{t2=setInterval(fn,90);},380);};
-        el.addEventListener('mousedown',startFn);
-        el.addEventListener('touchstart',startFn,{passive:false});
-        ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev=>el.addEventListener(ev,stop));
-        window.addEventListener('mouseup',stop);window.addEventListener('touchend',stop);
-      }
-
-      // ---- i18n ----
-      const I18N = {
-        'zh-CN': {
-          pigments: {
-            'Cadmium Red':'镉红','Cadmium Yellow':'镉黄','Ultramarine':'群青',
-            'Phthalo Green':'酞菁绿','Burnt Umber':'熟褐','Titanium White':'钛白',
-            'Ivory Black':'象牙黑','Magenta':'品红',
-            'Lemon Yellow':'柠檬黄','Yellow Ochre':'生赭',
-            'Prussian Blue':'普鲁士蓝','Burnt Sienna':'焦赭','Payne\u2019s Grey':'培恩灰',
-            'Vermilion':'朱红','Dioxazine Violet':'青紫','Light Red':'绯红',
-            'Cerulean Blue':'湖蓝','Orange':'橙色'
-          },
-          pageTitle: '🎨 颜料调色板 v4',
-          subtitle: '基于 Kubelka-Munk 模型的真实颜料减色混合 · 干湿晕染 · 厚涂堆叠',
-          srOnlyDesc: '交互式颜料调色板，支持减色法颜料混合、干湿切换、湿画法融合、厚涂堆叠、长按增减份数以及画笔颜料累加。',
-          pigmentsTitle: '颜料 — 点击或长按增加份数',
-          paletteTitle: '调色盘 — 悬浮查看颜色，点击或长按添加',
-          paletteCollapse: '收起',
-          paletteExpand: '展开调色盘',
-          palettePeepholeHint: '悬浮 / 点击查看',
-          recipeTitle: '调配配方',
-          resultingColor: '混合颜色',
-          clearBtn: '清空',
-          brushLabel: '画笔',
-          wetModeLabel: '湿画模式（晕染）',
-          wetnessLabel: '湿度',
-          wetHintWet: '湿画 = 稀薄，与底层湿颜料融合。干画 = 浓稠、不透明、堆叠（厚涂）。',
-          wetHintDry: '干画模式 — 每一笔都清晰不透明，无晕染、无湿画融合。',
-          loadedEmpty: '画笔为空 — 先调配颜色再装填。',
-          loadBtn: '从配方装填画笔',
-          loadHint: '相同配方再次装填会叠加颜料量；不同配方会替换画笔颜色。',
-          canvasLabel: '画布',
-          dryBtn: '晾干',
-          wipeBtn: '擦除',
-          canvasInfoWet: '新笔触保持湿润数秒，然后逐渐干燥。',
-          canvasInfoDry: '干画模式：颜料停留在你下笔的位置。',
-          canvasDried: '画布已晾干 — 后续笔触将堆叠而非融合。',
-          recipeEmpty: '尚无份数 — 点按或长按上方颜料添加。',
-          mixEmpty: '配方为空 — 请先添加颜料。',
-          unitPx: 'px',
-          unitPct: '%',
-          unitParts: '份',
-          loadedFmt: (colorHex, paint, wetTxt) =>
-            `画笔: <span style="color:${colorHex};font-weight:500">${colorHex}</span> · 颜料 ${paint}${wetTxt}`,
-          loadedWetSuffix: (pct) => ` · 湿度 ${pct}%`,
-          loadedDrySuffix: ' · 干画模式',
-        },
-        'en': {
-          pigments: {
-            'Cadmium Red':'Cadmium Red','Cadmium Yellow':'Cadmium Yellow','Ultramarine':'Ultramarine',
-            'Phthalo Green':'Phthalo Green','Burnt Umber':'Burnt Umber','Titanium White':'Titanium White',
-            'Ivory Black':'Ivory Black','Magenta':'Magenta'
-          },
-          pageTitle: '🎨 Watercolor Palette v4',
-          subtitle: 'Real pigment subtractive mixing (Kubelka-Munk) · wet blending · impasto stacking',
-          srOnlyDesc: 'Interactive paint mixing palette with subtractive pigment mixing, an on/off wetness toggle, wet-on-wet blending, impasto, press-and-hold part controls, and accumulating brush loads.',
-          pigmentsTitle: 'Pigments — tap or hold to add parts',
-          paletteTitle: 'Palette — hover to preview, click or hold to add',
-          paletteCollapse: 'Collapse',
-          paletteExpand: 'Show palette',
-          palettePeepholeHint: 'Hover / tap to preview',
-          recipeTitle: 'Mix recipe',
-          resultingColor: 'Resulting color',
-          clearBtn: 'Clear',
-          brushLabel: 'Brush',
-          wetModeLabel: 'Wet mode (blend)',
-          wetnessLabel: 'Wetness',
-          wetHintWet: 'Wet = thin, merges with wet paint underneath. Dry = thick, opaque, stacks (impasto).',
-          wetHintDry: 'Dry mode — every stroke is crisp and opaque. No bleeding, no wet-on-wet mixing.',
-          loadedEmpty: 'Brush is empty — build a mix and load it.',
-          loadBtn: 'Load brush from mix',
-          loadHint: 'Same mix reloads add paint. A different mix replaces the brush color.',
-          canvasLabel: 'Canvas',
-          dryBtn: 'Dry it',
-          wipeBtn: 'Wipe',
-          canvasInfoWet: 'Fresh strokes stay wet for a few seconds, then dry.',
-          canvasInfoDry: 'Dry mode: paint sits exactly where you put it.',
-          canvasDried: 'Canvas dried — new strokes stack instead of blend.',
-          recipeEmpty: 'No parts yet — tap or hold pigments above.',
-          mixEmpty: 'Mix is empty — add some parts first.',
-          unitPx: 'px',
-          unitPct: '%',
-          unitParts: 'p',
-          loadedFmt: (colorHex, paint, wetTxt) =>
-            `Brush: <span style="color:${colorHex};font-weight:500">${colorHex}</span> · paint ${paint}${wetTxt}`,
-          loadedWetSuffix: (pct) => ` · wet ${pct}%`,
-          loadedDrySuffix: ' · dry mode',
-        },
-      };
-      const LS_KEY = 'wcp.lang';
-      const SUPPORTED = ['zh-CN', 'en'];
-      function detectLang(){
-        try{
-          const saved = localStorage.getItem(LS_KEY);
-          if (saved && SUPPORTED.includes(saved)) return saved;
-        }catch(e){}
-        const nav = (navigator.language || '').toLowerCase();
-        if (nav.startsWith('en')) return 'en';
-        return 'zh-CN';
-      }
-      let currentLang = detectLang();
-      function t(key, ...args){
-        const d = I18N[currentLang] || I18N['zh-CN'];
-        const v = d[key];
-        return typeof v === 'function' ? v(...args) : v;
-      }
-      function pigmentName(enKey){
-        return (I18N[currentLang] && I18N[currentLang].pigments[enKey]) || enKey;
-      }
-
-      const WHEEL_LAYOUT = [
-        // outer ring (12 × 30°)
-        { ring: 'outer', start:   0, key: 'Vermilion' },
-        { ring: 'outer', start:  30, key: 'Cadmium Red' },
-        { ring: 'outer', start:  60, key: 'Magenta' },
-        { ring: 'outer', start:  90, key: 'Dioxazine Violet' },
-        { ring: 'outer', start: 120, key: 'Ultramarine' },
-        { ring: 'outer', start: 150, key: 'Prussian Blue' },
-        { ring: 'outer', start: 180, key: 'Cerulean Blue' },
-        { ring: 'outer', start: 210, key: 'Phthalo Green' },
-        { ring: 'outer', start: 240, key: "Payne’s Grey" },
-        { ring: 'outer', start: 270, key: 'Ivory Black' },
-        { ring: 'outer', start: 300, key: 'Burnt Sienna' },
-        { ring: 'outer', start: 330, key: 'Light Red' },
-        // inner ring (6 × 60°)
-        { ring: 'inner', start:   0, key: 'Orange' },
-        { ring: 'inner', start:  60, key: 'Cadmium Yellow' },
-        { ring: 'inner', start: 120, key: 'Lemon Yellow' },
-        { ring: 'inner', start: 180, key: 'Yellow Ochre' },
-        { ring: 'inner', start: 240, key: 'Burnt Umber' },
-        { ring: 'inner', start: 300, key: 'Titanium White' },
-      ];
-
-      // ---- wet mode state ----
-      let wetMode=true;
-
-      let recipe={};
-      let brush=null;
-
-      const wheelSegGroup = document.getElementById('wheelSegs');
-      const peepEl  = document.getElementById('wheelPeephole');
-      const ppName  = document.getElementById('ppName');
-      const ppRgb   = document.getElementById('ppRgb');
-
-      const RING_RADII = { inner: [18, 65], outer: [65, 96] };  // [r_inner, r_outer] — peephole shrunk to give segments more space
-
-      function annularSector(r1, r2, a1, a2) {
-        const cx = 100, cy = 100;
-        const p = (r, a) => [cx + r*Math.sin(a), cy - r*Math.cos(a)];
-        const [x1,y1] = p(r1,a1);
-        const [x2,y2] = p(r2,a1);
-        const [x3,y3] = p(r2,a2);
-        const [x4,y4] = p(r1,a2);
-        return `M${x1.toFixed(3)},${y1.toFixed(3)} L${x2.toFixed(3)},${y2.toFixed(3)} A${r2},${r2} 0 0,1 ${x3.toFixed(3)},${y3.toFixed(3)} L${x4.toFixed(3)},${y4.toFixed(3)} A${r1},${r1} 0 0,0 ${x1.toFixed(3)},${y1.toFixed(3)} Z`;
-      }
-
-      function buildWheel() {
-        wheelSegGroup.innerHTML = '';
-        WHEEL_LAYOUT.forEach(({ ring, start, key }) => {
-          const sweep = ring === 'inner' ? 60 : 30;
-          const [r1, r2] = RING_RADII[ring];
-          const a1 = (start - 90) * Math.PI / 180;     // SVG: 0° = right; we want 0° = top → -90° offset
-          const a2 = (start + sweep - 90) * Math.PI / 180;
-          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-          path.setAttribute('d', annularSector(r1, r2, a1, a2));
-            path.setAttribute('class', 'wheel-seg ' + ring);
-            path.style.setProperty('--seg-fill', SWATCH[key]);
-            path.setAttribute('data-key', key);
-            path.setAttribute('role', 'button');
-            path.setAttribute('tabindex', '0');
-            path.setAttribute('aria-label', key);
-
-          const show = () => {
-            wheelSegGroup.querySelectorAll('.wheel-seg').forEach(s => s.classList.remove('active'));
-            path.classList.add('active');
-            const peep = document.getElementById('wheelPeephole');
-            peep.classList.remove('empty');
-            peep.classList.add('has-color');
-            peep.style.background = SWATCH[key];
-            const displayName = pigmentName(key);
-            document.getElementById('ppName').textContent = displayName;
-            const [R,G,B] = PIGMENTS[key];
-            const hexStr = '#' + [R,G,B].map(v => v.toString(16).padStart(2,'0').toUpperCase()).join('');
-            document.getElementById('ppRgb').textContent = hexStr;
-            const lum = (0.299*R + 0.587*G + 0.114*B) / 255;
-            const light = lum < 0.55;
-            document.getElementById('ppName').classList.toggle('light', light);
-            document.getElementById('ppRgb').classList.toggle('light', light);
-          };
-          const hide = () => {
-            path.classList.remove('active');
-            const peep = document.getElementById('wheelPeephole');
-            peep.classList.remove('has-color');
-            peep.classList.add('empty');
-            document.getElementById('ppName').textContent = '';
-            document.getElementById('ppRgb').textContent = '';
-          };
-
-          // ---- Mouse: hover preview, click add ----
-          path.addEventListener('mouseenter', show);
-          path.addEventListener('mouseleave', hide);
-          path.addEventListener('focus', show);
-          path.addEventListener('blur', hide);
-          path.addEventListener('click', () => {
-            recipe[key] = (recipe[key]||0) + 1; render();
-          });
-
-          // ---- Touch: tap = +1, long-press 300ms = preview (no add), drag out = continuous add ----
-          // Use Pointer Events so we get a unified pointerType field.
-          const TAP_DELAY = 200;     // ms — within this window a release = tap (no preview)
-          const PREVIEW_DELAY = 300; // ms — held this long without moving = preview mode
-          const DRAG_THRESH = 8;     // px — touch has moved this far = user wants to add, not preview
-
-          let pState = null;  // active pointer session: { pointerId, startX, startY, tapTimer, previewTimer, repeatTimer, moved, previewing, adding }
-          const wheelSvg = document.getElementById('wheelSvg');
-
-          const cancelTimers = () => {
-            if (!pState) return;
-            if (pState.tapTimer)     { clearTimeout(pState.tapTimer);     pState.tapTimer = null; }
-            if (pState.previewTimer) { clearTimeout(pState.previewTimer); pState.previewTimer = null; }
-            if (pState.repeatTimer)  { clearInterval(pState.repeatTimer); pState.repeatTimer = null; }
-          };
-          const endSession = () => {
-            cancelTimers();
-            if (pState) { pState = null; }
-            hide();
-          };
-          const startAdding = (currentKey) => {
-            // start continuous add (also fires once immediately for the first frame)
-            recipe[currentKey] = (recipe[currentKey]||0) + 1; render();
-            pState.repeatTimer = setInterval(() => {
-              recipe[currentKey] = (recipe[currentKey]||0) + 1; render();
-            }, 90);
-          };
-          // hit-test: which wheel-seg is at (clientX, clientY)? Falls back to null.
-          const segAtPoint = (clientX, clientY) => {
-            // elementFromPoint won't see <svg> children correctly in all browsers,
-            // so use the SVG's own getBoundingClientRect + viewBox math.
-            const rect = wheelSvg.getBoundingClientRect();
-            const px = (clientX - rect.left) / rect.width;   // 0..1
-            const py = (clientY - rect.top)  / rect.height;
-            // viewBox is -6 -6 212 212 → SVG user coords
-            const ux = px * 212 - 6;
-            const uy = py * 212 - 6;
-            const dx = ux - 100, dy = uy - 100;
-            const dist = Math.sqrt(dx*dx + dy*dy);
-            const angleDeg = ((Math.atan2(dx, -dy) * 180 / Math.PI) + 360) % 360;  // 0° = top, CW
-            // find the matching layout entry
-            for (const { ring, start, key: k } of WHEEL_LAYOUT) {
-              const sweep = ring === 'inner' ? 60 : 30;
-              const [r1, r2] = RING_RADII[ring];
-              if (dist < r1 || dist > r2) continue;
-              // handle wrap-around for 330°→360°/0°
-              const inRange = (sweep === 60)
-                ? (angleDeg >= start && angleDeg < start + sweep)
-                : ((angleDeg >= start && angleDeg < start + sweep) ||
-                   (start + sweep > 360 && angleDeg < (start + sweep) - 360));
-              if (inRange) return k;
-            }
-            return null;
-          };
-          const onDown = (e) => {
-            if (e.pointerType !== 'touch') return;       // mouse handled above
-            if (pState) return;                            // ignore secondary pointers
-            e.preventDefault();
-            const r = e.currentTarget.getBoundingClientRect();
-            pState = {
-              pointerId: e.pointerId,
-              startX: e.clientX, startY: e.clientY,
-              tapTimer: null, previewTimer: null, repeatTimer: null,
-              moved: false, previewing: false, adding: false,
-              key,
-            };
-            // Tap window: if released within TAP_DELAY without moving = +1 only, no preview
-            pState.tapTimer = setTimeout(() => {
-              if (!pState) return;
-              // If still here, user has held past the tap window — promote to long-press
-              pState.tapTimer = null;
-              pState.previewTimer = setTimeout(() => {
-                if (!pState) return;
-                pState.previewing = true;
-                show();
-              }, PREVIEW_DELAY - TAP_DELAY);
-            }, TAP_DELAY);
-            // capture pointer so we keep getting move/up even outside the path
-            try { e.currentTarget.setPointerCapture(e.pointerId); } catch(_) {}
-          };
-          const onMove = (e) => {
-            if (!pState || e.pointerId !== pState.pointerId) return;
-            if (e.pointerType !== 'touch') return;
-            const dx = e.clientX - pState.startX;
-            const dy = e.clientY - pState.startY;
-            if (!pState.moved && Math.hypot(dx, dy) < DRAG_THRESH) return;
-            pState.moved = true;
-            // user is dragging — cancel tap & preview timers (no auto-preview on hold)
-            if (pState.tapTimer)     { clearTimeout(pState.tapTimer);     pState.tapTimer = null; }
-            if (pState.previewTimer) { clearTimeout(pState.previewTimer); pState.previewTimer = null; }
-            // start adding if not already
-            if (!pState.adding) {
-              pState.adding = true;
-              startAdding(pState.key);
-            }
-            // hit-test for new target color
-            const newKey = segAtPoint(e.clientX, e.clientY);
-            if (newKey && newKey !== pState.key) {
-              pState.key = newKey;
-              // switch the repeat interval to the new key
-              if (pState.repeatTimer) clearInterval(pState.repeatTimer);
-              pState.repeatTimer = setInterval(() => {
-                recipe[pState.key] = (recipe[pState.key]||0) + 1; render();
-              }, 90);
-            }
-            // keep peephole showing current target
-            show();
-          };
-          const onUp = (e) => {
-            if (!pState || e.pointerId !== pState.pointerId) return;
-            if (e.pointerType !== 'touch') return;
-            // Tap completion: short press without moving → +1 part (no preview was shown)
-            if (!pState.moved && !pState.previewing) {
-              recipe[pState.key] = (recipe[pState.key]||0) + 1; render();
-              // brief preview flash so user gets feedback for their tap
-              show();
-              setTimeout(() => { if (!pState) hide(); }, 700);
-              pState = null;
-              return;
-            }
-            // previewing-only release (held past 300ms, never dragged) → just hide, no extra add
-            // dragged release (was adding) → stop, no extra add beyond what interval already fired
-            endSession();
-          };
-
-          path.addEventListener('pointerdown', onDown);
-          path.addEventListener('pointermove', onMove);
-          path.addEventListener('pointerup', onUp);
-          path.addEventListener('pointercancel', endSession);
-
-          wheelSegGroup.appendChild(path);
-        });
-      }
-      buildWheel();
-
-      const drawer = document.getElementById('wheelDrawer');
-      const wheelToggleBtn = document.getElementById('wheelToggle');
-      const COLLAPSE_LS = 'wcp.wheelCollapsed';
-      function applyDrawerState(collapsed) {
-        drawer.classList.toggle('collapsed', collapsed);
-        wheelToggleBtn.textContent = collapsed ? t('paletteExpand') : t('paletteCollapse');
-        try { localStorage.setItem(COLLAPSE_LS, collapsed ? '1' : '0'); } catch(e){}
-      }
-      wheelToggleBtn.addEventListener('click', () => {
-        applyDrawerState(!drawer.classList.contains('collapsed'));
-      });
-      try {
-        if (localStorage.getItem(COLLAPSE_LS) === '1') applyDrawerState(true);
-      } catch(e){}
-      applyDrawerState(drawer.classList.contains('collapsed'));
-
-      const recipeEl=document.getElementById('recipe');
-      const swatchEl=document.getElementById('swatch');
-      const hexEl=document.getElementById('hex');
-      const loadedEl=document.getElementById('loaded');
-
-      function render(){
-        recipeEl.innerHTML='';
-        const keys=Object.keys(recipe).filter(k=>recipe[k]>0);
-        if(!keys.length) recipeEl.innerHTML='<span class="recipe-empty">'+t('recipeEmpty')+'</span>';
-        keys.forEach(k=>{
-          const row=document.createElement('div');
-          row.className='recipe-row';
-          row.innerHTML=`<span class="recipe-dot" style="background:${SWATCH[k]}"></span>
-            <span class="recipe-name">${pigmentName(k)}</span>
-            <button data-m type="button">−</button>
-            <span class="recipe-count">${recipe[k]}${t('unitParts')}</span>
-            <button data-p type="button">+</button>`;
-          holdRepeat(row.querySelector('[data-p]'),()=>{recipe[k]++;render();});
-          holdRepeat(row.querySelector('[data-m]'),()=>{recipe[k]--;if(recipe[k]<=0)delete recipe[k];render();});
-          recipeEl.appendChild(row);
-        });
-        const items=keys.map(k=>({pig:k,parts:recipe[k]}));
-        const m=mixRecipe(items);
-        if(m){swatchEl.style.background=hex(m);hexEl.textContent=hex(m).toUpperCase();}
-        else{swatchEl.style.background='var(--surface-1)';hexEl.textContent='—';}
-      }
-      render();
-      document.getElementById('clear').onclick=()=>{recipe={};render();};
-
-      const brushIn=document.getElementById('brush'),brushVal=document.getElementById('brushval');
-      brushIn.oninput=()=>brushVal.textContent=brushIn.value+t('unitPx');
-      const wetIn=document.getElementById('wet'),wetVal=document.getElementById('wetval');
-      wetIn.oninput=()=>wetVal.textContent=wetIn.value+t('unitPct');
-
-      // ---- toggle wiring ----
-      const toggle=document.getElementById('wettoggle');
-      const wetRow=document.getElementById('wetrow'),wetHint=document.getElementById('wethint');
-      function applyToggle(){
-        wetMode=toggle.checked;
-        wetRow.classList.toggle('disabled', !wetMode);
-        wetHint.textContent = wetMode ? t('wetHintWet') : t('wetHintDry');
-        document.getElementById('canvasinfo').textContent = wetMode ? t('canvasInfoWet') : t('canvasInfoDry');
-      }
-      toggle.addEventListener('change',applyToggle);
-      applyToggle();
-
-      // ---- i18n: apply language to DOM + data-driven sections ----
-      function applyLang(lang){
-        if (!SUPPORTED.includes(lang)) lang = 'zh-CN';
-        currentLang = lang;
-        try{ localStorage.setItem(LS_KEY, lang); }catch(e){}
-        document.documentElement.setAttribute('lang', lang);
-
-        // Walk all [data-i18n] nodes
-        document.querySelectorAll('[data-i18n]').forEach(el=>{
-          const key = el.getAttribute('data-i18n');
-          // srOnlyDesc & pageTitle & subtitle are static text; wethint/canvasinfo/loaded need dynamic keys
-          const v = t(key);
-          if (typeof v === 'string') el.textContent = v;
-        });
-
-        // Re-render data-driven sections that use pigment names
-        buildWheel();
-        render();
-        applyToggle();        // refreshes wethint + canvasinfo to current state in new lang
-        updateLoaded();       // refreshes loaded info in new lang
-        // Re-sync drawer toggle button label after data-i18n walk reset it
-        if (typeof applyDrawerState === 'function') {
-          applyDrawerState(drawer.classList.contains('collapsed'));
-        }
-      }
-
-      // Wire up the lang switch buttons
-      document.querySelectorAll('.lang-switch button[data-lang]').forEach(btn=>{
-        btn.addEventListener('click', ()=>{
-          const lang = btn.getAttribute('data-lang');
-          document.querySelectorAll('.lang-switch button[data-lang]').forEach(b=>{
-            b.classList.toggle('active', b===btn);
-          });
-          applyLang(lang);
-        });
-      });
-      // Mark active button on load
-      document.querySelectorAll('.lang-switch button[data-lang]').forEach(b=>{
-        b.classList.toggle('active', b.getAttribute('data-lang')===currentLang);
-      });
-      // Apply detected language to DOM on first paint (so English-locale users see English immediately)
-      applyLang(currentLang);
-
-      function colorEqual(a,b,tol=3){
-        return Math.abs(a[0]-b[0])<=tol&&Math.abs(a[1]-b[1])<=tol&&Math.abs(a[2]-b[2])<=tol;
-      }
-
-      document.getElementById('load').onclick=()=>{
-        const items=Object.keys(recipe).filter(k=>recipe[k]>0).map(k=>({pig:k,parts:recipe[k]}));
-        const m=mixRecipe(items);
-        if(!m){loadedEl.textContent=t('mixEmpty');return;}
-        const total=items.reduce((a,b)=>a+b.parts,0);
-        const addLoad=total*60;
-        const newWet=+wetIn.value/100;
-        // Same mix reloads only add paint; different mix replaces the brush color
-        if(brush&&colorEqual(brush.rgb,m)){
-          const newLoad=brush.load+addLoad;
-          brush.wet=(brush.wet*brush.load+newWet*addLoad)/newLoad;
-          brush.load=newLoad;
-        }else{
-          brush={rgb:m, load:addLoad, wet:newWet};
-        }
-        updateLoaded();
-      };
-
-      function updateLoaded(){
-        if(!brush||brush.load<=0){brush=null;loadedEl.textContent=t('loadedEmpty');return;}
-        const wtxt=wetMode ? t('loadedWetSuffix', Math.round(brush.wet*100)) : t('loadedDrySuffix');
-        loadedEl.innerHTML = t('loadedFmt', hex(brush.rgb).toUpperCase(), Math.round(brush.load), wtxt);
-      }
-
-      const cv=document.getElementById('canvas'),ctx=cv.getContext('2d');
-      const W=cv.width,H=cv.height,CELL=4;
-      const GW=Math.ceil(W/CELL),GH=Math.ceil(H/CELL);
-      const wetMap=new Float32Array(GW*GH);
-      const colMap=new Array(GW*GH).fill(null);
-      const BG=[250,248,242];
-      function paintBg(){ctx.fillStyle=hex(BG);ctx.fillRect(0,0,W,H);}
-      paintBg();
-
-      let drawing=false,last=null;
-      function pos(e){const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return{x:(t.clientX-r.left)*(W/r.width),y:(t.clientY-r.top)*(H/r.height)};}
-
-      function sampleUnder(gx,gy,gr){
-        let wsum=0,n=0;const ks=[0,0,0];let cw=0;
-        for(let yy=gy-gr;yy<=gy+gr;yy++)for(let xx=gx-gr;xx<=gx+gr;xx++){
-          if(xx<0||yy<0||xx>=GW||yy>=GH)continue;
-          const i=yy*GW+xx;n++;const w=wetMap[i];wsum+=w;
-          if(w>0.02&&colMap[i]){for(let c=0;c<3;c++)ks[c]+=w*R2KS(srgb2lin(colMap[i][c]));cw+=w;}
-        }
-        const wet=n?wsum/n:0;let col=null;if(cw>0)col=ks.map(k=>lin2srgb(KS2R(k/cw)));
-        return {wet,col};
-      }
-
-      function dab(p){
-        if(!brush||brush.load<=0){updateLoaded();return;}
-        const size=+brushIn.value,r=size/2;
-        const gx=Math.round(p.x/CELL),gy=Math.round(p.y/CELL),gr=Math.ceil(r/CELL);
-
-        if(!wetMode){
-          // DRY MODE: crisp, fully opaque, no blending, no wetness deposited
-          ctx.globalAlpha=1;ctx.fillStyle=hex(brush.rgb);
-          ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
-          brush.load-=size*0.18;if(brush.load<0)brush.load=0;
-          updateLoaded();return;
-        }
-
-        const under=sampleUnder(gx,gy,gr);
-        const mergeAmt=under.col?Math.min(0.6,brush.wet*under.wet*1.4):0;
-        let col=brush.rgb;
-        if(mergeAmt>0.01&&under.col)col=ksMix([brush.rgb,under.col],[1-mergeAmt,mergeAmt]);
-        const dry=1-brush.wet;
-        const alpha=Math.max(0.16,Math.min(0.95,0.22+dry*0.65))*Math.max(0.3,Math.min(1,brush.load/180));
-        ctx.globalAlpha=alpha;ctx.fillStyle=hex(col);
-        ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
-        if(dry>0.45){
-          const t=(dry-0.45)/0.55;ctx.globalAlpha=alpha*0.5;
-          ctx.fillStyle='rgba(255,255,255,'+(0.28*t)+')';ctx.beginPath();ctx.arc(p.x-r*0.22,p.y-r*0.22,r*0.78,0,Math.PI*2);ctx.fill();
-          ctx.fillStyle='rgba(0,0,0,'+(0.24*t)+')';ctx.beginPath();ctx.arc(p.x+r*0.28,p.y+r*0.28,r*0.82,0,Math.PI*2);ctx.fill();
-        }
-        ctx.globalAlpha=1;
-        for(let yy=gy-gr;yy<=gy+gr;yy++)for(let xx=gx-gr;xx<=gx+gr;xx++){
-          if(xx<0||yy<0||xx>=GW||yy>=GH)continue;
-          const dx=(xx-gx)*CELL,dy=(yy-gy)*CELL;if(dx*dx+dy*dy>r*r)continue;
-          const i=yy*GW+xx;wetMap[i]=Math.min(1,Math.max(wetMap[i]*0.5,brush.wet));colMap[i]=col;
-        }
-        brush.load-=size*0.18;if(brush.load<0)brush.load=0;
-        updateLoaded();
-      }
-
-      function start(e){e.preventDefault();drawing=true;last=pos(e);dab(last);}
-      function move(e){if(!drawing)return;e.preventDefault();const p=pos(e);
-        const d=Math.hypot(p.x-last.x,p.y-last.y);const step=Math.max(2,(+brushIn.value)/4);
-        for(let i=0;i<d;i+=step){const t=i/d;dab({x:last.x+(p.x-last.x)*t,y:last.y+(p.y-last.y)*t});if(!brush)break;}
-        last=p;}
-      function end(){drawing=false;}
-      cv.addEventListener('mousedown',start);cv.addEventListener('mousemove',move);
-      window.addEventListener('mouseup',end);
-      cv.addEventListener('touchstart',start,{passive:false});cv.addEventListener('touchmove',move,{passive:false});
-      cv.addEventListener('touchend',end);
-
-      setInterval(()=>{for(let i=0;i<wetMap.length;i++){if(wetMap[i]>0){wetMap[i]-=0.01;if(wetMap[i]<0)wetMap[i]=0;}}},140);
-
-      document.getElementById('dry').onclick=()=>{wetMap.fill(0);document.getElementById('canvasinfo').textContent=t('canvasDried');};
-      document.getElementById('wipe').onclick=()=>{paintBg();wetMap.fill(0);colMap.fill(null);
-        document.getElementById('canvasinfo').textContent = wetMode ? t('canvasInfoWet') : t('canvasInfoDry');};
-    })();
-    </script>
   </div>
+
+  <script>
+  // 阻止 iPad / iOS 上的双击缩放
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', function(e) {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 300) e.preventDefault();
+    lastTouchEnd = now;
+  }, { passive: false });
+
+  (function(){
+    'use strict';
+
+    const PIGMENTS={
+      'Cadmium Red':[200,30,35],'Cadmium Yellow':[252,210,40],'Ultramarine':[40,55,150],
+      'Phthalo Green':[10,120,90],'Burnt Umber':[95,55,35],'Titanium White':[252,250,245],
+      'Ivory Black':[25,25,28],'Magenta':[210,30,120],
+      'Lemon Yellow':[248,232,90],'Yellow Ochre':[188,139,61],
+      'Prussian Blue':[0,49,83],'Burnt Sienna':[123,63,31],'Payne\u2019s Grey':[83,104,120],
+      'Vermilion':[227,66,52],'Dioxazine Violet':[92,42,109],'Light Red':[224,120,86],
+      'Cerulean Blue':[95,158,160],'Orange':[255,140,0]
+    };
+    const SWATCH={
+      'Cadmium Red':'#c8201f','Cadmium Yellow':'#fcd228','Ultramarine':'#28379c',
+      'Phthalo Green':'#0a785a','Burnt Umber':'#5f3723','Titanium White':'#fcfaf5',
+      'Ivory Black':'#19191c','Magenta':'#d21e78',
+      'Lemon Yellow':'#f8e85a','Yellow Ochre':'#bc8b3d',
+      'Prussian Blue':'#003153','Burnt Sienna':'#7b3f1f','Payne\u2019s Grey':'#536878',
+      'Vermilion':'#e34234','Dioxazine Violet':'#5c2a6d','Light Red':'#e07856',
+      'Cerulean Blue':'#5f9ea0','Orange':'#ff8c00'
+    };
+
+    // ---- Kubelka-Munk mixing (unchanged core) ----
+    function srgb2lin(c){c/=255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
+    function lin2srgb(c){c=c<=0.0031308?c*12.92:1.055*Math.pow(c,1/2.4)-0.055;return Math.max(0,Math.min(255,Math.round(c*255)));}
+    function R2KS(R){R=Math.max(0.0001,Math.min(0.9999,R));return (1-R)*(1-R)/(2*R);}
+    function KS2R(ks){return 1+ks-Math.sqrt(ks*ks+2*ks);}
+    function ksMix(rgbs,weights){
+      const tot=weights.reduce((a,b)=>a+b,0); if(tot===0)return rgbs[0];
+      const ks=[0,0,0];
+      for(let i=0;i<rgbs.length;i++){const w=weights[i]/tot;for(let c=0;c<3;c++)ks[c]+=w*R2KS(srgb2lin(rgbs[i][c]));}
+      return ks.map(k=>lin2srgb(KS2R(k)));
+    }
+    function mixRecipe(items){if(!items.length)return null;return ksMix(items.map(i=>PIGMENTS[i.pig]),items.map(i=>i.parts));}
+    const hex=rgb=>'#'+rgb.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+
+    // ---- tiny sound engine (WebAudio, no assets) ----
+    let audioCtx=null, soundOn=true;
+    try { soundOn = localStorage.getItem('wcp.sound') !== '0'; } catch(e){}
+    function ac(){ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return audioCtx; }
+    function blip(freq, dur, type, vol){
+      if(!soundOn) return;
+      const ctx=ac(); if(!ctx) return;
+      if(ctx.state==='suspended') ctx.resume();
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type=type||'sine'; o.frequency.setValueAtTime(freq, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(freq*1.6, ctx.currentTime+(dur||0.12));
+      g.gain.setValueAtTime(vol||0.12, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+(dur||0.12));
+      o.connect(g).connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime+(dur||0.12)+0.02);
+    }
+    const PIG_KEYS=Object.keys(PIGMENTS);
+    function popFor(key){ blip(320 + (PIG_KEYS.indexOf(key)%9)*55, 0.10, 'triangle', 0.10); }
+    function whoosh(){ blip(160, 0.35, 'sawtooth', 0.06); }
+    function tick(){ blip(520, 0.06, 'sine', 0.06); }
+
+    const soundBtn=document.getElementById('soundToggle');
+    function paintSoundBtn(){ soundBtn.textContent = soundOn ? '🔊' : '🔇'; }
+    soundBtn.addEventListener('click', ()=>{
+      soundOn=!soundOn;
+      try{ localStorage.setItem('wcp.sound', soundOn?'1':'0'); }catch(e){}
+      paintSoundBtn(); if(soundOn) tick();
+    });
+    paintSoundBtn();
+
+    // ---- i18n ----
+    const I18N = {
+      'zh-CN': {
+        pigments: {
+          'Cadmium Red':'镉红','Cadmium Yellow':'镉黄','Ultramarine':'群青',
+          'Phthalo Green':'酞菁绿','Burnt Umber':'熟褐','Titanium White':'钛白',
+          'Ivory Black':'象牙黑','Magenta':'品红',
+          'Lemon Yellow':'柠檬黄','Yellow Ochre':'生赭',
+          'Prussian Blue':'普鲁士蓝','Burnt Sienna':'焦赭','Payne\u2019s Grey':'培恩灰',
+          'Vermilion':'朱红','Dioxazine Violet':'青紫','Light Red':'绯红',
+          'Cerulean Blue':'湖蓝','Orange':'橙色'
+        },
+        pageTitle: '🌈 魔法调色乐园',
+        subtitle: '真实颜料混色（Kubelka-Munk）· 点一下颜色就能画！',
+        paletteTitle: '🎨 点一下颜色，多点几个会混在一起！',
+        potHint: '点一个颜色吧！',
+        rinseBtn: '🫧 洗一洗，换新颜色',
+        recipeEmpty: '小碗是空的 — 点上面的颜色加进来。',
+        brushLabel: '笔刷',
+        wetBtn: '💧 晕染',
+        dryModeBtn: '☀️ 清晰',
+        canvasLabel: '🖼️ 画布',
+        dryBtn: '🌬️ 吹干',
+        wipeBtn: '🧽 擦掉（按住）',
+        canvasInfoWet: '湿湿的颜料会互相晕开，过一会儿就干啦。',
+        canvasInfoDry: '清晰模式：每一笔都干净整齐。',
+        canvasDried: '吹干啦！新的颜料会盖在上面。',
+        unitParts: '份',
+      },
+      'en': {
+        pigments: {},
+        pageTitle: '🌈 Magic Paint Mixer',
+        subtitle: 'Real pigment mixing (Kubelka-Munk) · tap a color and paint!',
+        paletteTitle: '🎨 Tap a color — tap more to mix them!',
+        potHint: 'Tap a color!',
+        rinseBtn: '🫧 Rinse — new color',
+        recipeEmpty: 'The bowl is empty — tap colors above.',
+        brushLabel: 'Brush',
+        wetBtn: '💧 Blendy',
+        dryModeBtn: '☀️ Crispy',
+        canvasLabel: '🖼️ Canvas',
+        dryBtn: '🌬️ Dry it',
+        wipeBtn: '🧽 Erase (hold)',
+        canvasInfoWet: 'Wet paint swirls together, then dries after a bit.',
+        canvasInfoDry: 'Crispy mode: every stroke stays neat and bright.',
+        canvasDried: 'All dry! New paint goes on top.',
+        unitParts: 'p',
+      },
+    };
+    const LS_KEY='wcp.lang', SUPPORTED=['zh-CN','en'];
+    function detectLang(){
+      try{ const s=localStorage.getItem(LS_KEY); if(s&&SUPPORTED.includes(s))return s; }catch(e){}
+      return (navigator.language||'').toLowerCase().startsWith('en') ? 'en' : 'zh-CN';
+    }
+    let currentLang=detectLang();
+    function t(key){ const d=I18N[currentLang]||I18N['zh-CN']; return d[key] !== undefined ? d[key] : I18N['zh-CN'][key]; }
+    function pigmentName(k){ return (I18N[currentLang].pigments&&I18N[currentLang].pigments[k])||k; }
+
+    // ---- wheel layout ----
+    const WHEEL_LAYOUT = [
+      { ring:'outer', start:  0, key:'Vermilion' },
+      { ring:'outer', start: 30, key:'Cadmium Red' },
+      { ring:'outer', start: 60, key:'Magenta' },
+      { ring:'outer', start: 90, key:'Dioxazine Violet' },
+      { ring:'outer', start:120, key:'Ultramarine' },
+      { ring:'outer', start:150, key:'Prussian Blue' },
+      { ring:'outer', start:180, key:'Cerulean Blue' },
+      { ring:'outer', start:210, key:'Phthalo Green' },
+      { ring:'outer', start:240, key:"Payne\u2019s Grey" },
+      { ring:'outer', start:270, key:'Ivory Black' },
+      { ring:'outer', start:300, key:'Burnt Sienna' },
+      { ring:'outer', start:330, key:'Light Red' },
+      { ring:'inner', start:  0, key:'Orange' },
+      { ring:'inner', start: 60, key:'Cadmium Yellow' },
+      { ring:'inner', start:120, key:'Lemon Yellow' },
+      { ring:'inner', start:180, key:'Yellow Ochre' },
+      { ring:'inner', start:240, key:'Burnt Umber' },
+      { ring:'inner', start:300, key:'Titanium White' },
+    ];
+    const RING_RADII={ inner:[18,65], outer:[65,96] };
+
+    // ---- state ----
+    let wetMode = true;
+    let recipe = { 'Cadmium Red': 1 };   // preloaded so kids can draw immediately
+    let brush = null;                    // { rgb, wet } — auto-synced from recipe, never runs out
+    const BRUSH_WET = 0.85;
+    const SIZES = { s: 18, m: 34, l: 60 }; // internal canvas px
+    let brushSize = SIZES.m;
+
+    function syncBrush(){
+      const items=Object.keys(recipe).filter(k=>recipe[k]>0).map(k=>({pig:k,parts:recipe[k]}));
+      const m=mixRecipe(items);
+      brush = m ? { rgb:m, wet:BRUSH_WET } : null;
+    }
+
+    // ---- build wheel with simplified pointer handling ----
+    const wheelSvg=document.getElementById('wheelSvg');
+    const wheelSegGroup=document.getElementById('wheelSegs');
+    const mixPot=document.getElementById('mixPot');
+
+    function annularSector(r1,r2,a1,a2){
+      const cx=100,cy=100;
+      const p=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];
+      const [x1,y1]=p(r1,a1),[x2,y2]=p(r2,a1),[x3,y3]=p(r2,a2),[x4,y4]=p(r1,a2);
+      return `M${x1.toFixed(3)},${y1.toFixed(3)} L${x2.toFixed(3)},${y2.toFixed(3)} A${r2},${r2} 0 0,1 ${x3.toFixed(3)},${y3.toFixed(3)} L${x4.toFixed(3)},${y4.toFixed(3)} A${r1},${r1} 0 0,0 ${x1.toFixed(3)},${y1.toFixed(3)} Z`;
+    }
+
+    // hit-test which segment key is under a client point
+    function segAtPoint(clientX, clientY){
+      const rect=wheelSvg.getBoundingClientRect();
+      const ux=((clientX-rect.left)/rect.width)*212-6;
+      const uy=((clientY-rect.top)/rect.height)*212-6;
+      const dx=ux-100, dy=uy-100;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      // Segments are drawn with a -90° offset baked into their geometry
+      // (a1 = (start - 90)…), so shift the measured angle by +90° to
+      // land back in the same coordinate system as WHEEL_LAYOUT.start.
+      const ang=((Math.atan2(dx,-dy)*180/Math.PI)+90+360)%360;
+      for(const {ring,start,key} of WHEEL_LAYOUT){
+        const sweep=ring==='inner'?60:30;
+        const [r1,r2]=RING_RADII[ring];
+        if(dist<r1||dist>r2)continue;
+        if((ang>=start&&ang<start+sweep)||(start+sweep>360&&ang<(start+sweep)-360)) return key;
+      }
+      return null;
+    }
+
+    function highlightSeg(key){
+      wheelSegGroup.querySelectorAll('.wheel-seg').forEach(s=>{
+        s.classList.toggle('active', s.getAttribute('data-key')===key);
+      });
+    }
+
+    function addPart(key){
+      recipe[key]=(recipe[key]||0)+1;
+      popFor(key);
+      render();
+      mixPot.classList.remove('bounce');
+      void mixPot.offsetWidth; // restart animation
+      mixPot.classList.add('bounce');
+    }
+
+    function buildWheel(){
+      wheelSegGroup.innerHTML='';
+      WHEEL_LAYOUT.forEach(({ring,start,key})=>{
+        const sweep=ring==='inner'?60:30;
+        const [r1,r2]=RING_RADII[ring];
+        const a1=(start-90)*Math.PI/180, a2=(start+sweep-90)*Math.PI/180;
+        const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('d',annularSector(r1,r2,a1,a2));
+        path.setAttribute('class','wheel-seg '+ring);
+        path.style.setProperty('--seg-fill',SWATCH[key]);
+        path.setAttribute('data-key',key);
+        path.setAttribute('role','button');
+        path.setAttribute('tabindex','0');
+        path.setAttribute('aria-label',key);
+        path.addEventListener('keydown',(e)=>{
+          if(e.key==='Enter'||e.key===' '){ e.preventDefault(); addPart(key); }
+        });
+        wheelSegGroup.appendChild(path);
+      });
+    }
+    buildWheel();
+
+    // ONE pointer session for the whole wheel:
+    //   down  = add 1 part instantly
+    //   hold  = keep adding (repeat)
+    //   drag  = smear across segments, each new segment adds too
+    //   up    = stop. No preview mode, no timers to learn.
+    let wheelSession=null;
+    const HOLD_DELAY=420, REPEAT_MS=120;
+    function wheelStop(){
+      if(!wheelSession) return;
+      clearTimeout(wheelSession.holdTimer);
+      clearInterval(wheelSession.repeatTimer);
+      wheelSession=null;
+      highlightSeg(null);
+    }
+    wheelSvg.addEventListener('pointerdown',(e)=>{
+      const key=segAtPoint(e.clientX,e.clientY);
+      if(!key) return;
+      e.preventDefault();
+      if(wheelSession) return; // single pointer only (ignore palm / second finger)
+      try{ wheelSvg.setPointerCapture(e.pointerId); }catch(_){}
+      wheelSession={ pointerId:e.pointerId, key, holdTimer:null, repeatTimer:null };
+      highlightSeg(key);
+      addPart(key);
+      wheelSession.holdTimer=setTimeout(()=>{
+        if(!wheelSession) return;
+        wheelSession.repeatTimer=setInterval(()=>{ if(wheelSession) addPart(wheelSession.key); },REPEAT_MS);
+      },HOLD_DELAY);
+    });
+    wheelSvg.addEventListener('pointermove',(e)=>{
+      if(!wheelSession||e.pointerId!==wheelSession.pointerId) return;
+      const key=segAtPoint(e.clientX,e.clientY);
+      if(key&&key!==wheelSession.key){
+        wheelSession.key=key;
+        highlightSeg(key);
+        addPart(key); // smearing across colors picks each one up
+      }
+    });
+    wheelSvg.addEventListener('pointerup',wheelStop);
+    wheelSvg.addEventListener('pointercancel',wheelStop);
+
+    // ---- recipe UI (kept: precise mixing by parts) ----
+    const recipeEl=document.getElementById('recipe');
+    const hexLine=document.getElementById('hexline');
+
+    function holdRepeat(el,fn){
+      // NOTE: render() rebuilds the recipe rows, destroying `el` right after
+      // the first fn() call — so the stop listeners MUST live on window, or
+      // the release event lands on the replacement element and the repeat
+      // interval runs forever. Listeners are per-press and self-removing.
+      el.addEventListener('pointerdown',(e)=>{
+        e.preventDefault();
+        fn();
+        let t2=null;
+        const t1=setTimeout(()=>{t2=setInterval(fn,110);},420);
+        const stop=()=>{
+          clearTimeout(t1);
+          if(t2)clearInterval(t2);
+          window.removeEventListener('pointerup',stop);
+          window.removeEventListener('pointercancel',stop);
+          window.removeEventListener('blur',stop);
+        };
+        window.addEventListener('pointerup',stop);
+        window.addEventListener('pointercancel',stop);
+        window.addEventListener('blur',stop);
+      });
+    }
+
+    function render(){
+      recipeEl.innerHTML='';
+      const keys=Object.keys(recipe).filter(k=>recipe[k]>0);
+      if(!keys.length) recipeEl.innerHTML='<span class="recipe-empty">'+t('recipeEmpty')+'</span>';
+      keys.forEach(k=>{
+        const row=document.createElement('div');
+        row.className='recipe-row';
+        row.innerHTML=`<span class="recipe-dot" style="background:${SWATCH[k]}"></span>
+          <span class="recipe-name">${pigmentName(k)}</span>
+          <button data-m type="button" aria-label="less">−</button>
+          <span class="recipe-count">${recipe[k]}${t('unitParts')}</span>
+          <button data-p type="button" aria-label="more">+</button>`;
+        holdRepeat(row.querySelector('[data-p]'),()=>{if(!(k in recipe))return;recipe[k]++;tick();render();});
+        holdRepeat(row.querySelector('[data-m]'),()=>{if(!(k in recipe))return;recipe[k]--;if(recipe[k]<=0)delete recipe[k];tick();render();});
+        recipeEl.appendChild(row);
+      });
+      syncBrush();
+      if(brush){
+        mixPot.classList.add('has-color');
+        mixPot.style.background=hex(brush.rgb);
+        hexLine.textContent=hex(brush.rgb).toUpperCase();
+      }else{
+        mixPot.classList.remove('has-color');
+        mixPot.style.background='#fff';
+        hexLine.textContent='—';
+      }
+    }
+
+    document.getElementById('rinse').addEventListener('click',()=>{
+      recipe={}; whoosh(); render();
+    });
+
+    // ---- brush size + mode buttons ----
+    document.querySelectorAll('.size-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        document.querySelectorAll('.size-btn').forEach(b=>b.classList.toggle('active',b===btn));
+        brushSize=SIZES[btn.getAttribute('data-size')];
+        tick();
+      });
+    });
+
+    const modeWet=document.getElementById('modeWet');
+    const modeDry=document.getElementById('modeDry');
+    const canvasInfo=document.getElementById('canvasinfo');
+    function setMode(wet){
+      wetMode=wet;
+      modeWet.classList.toggle('active',wet);
+      modeDry.classList.toggle('active',!wet);
+      canvasInfo.textContent = wet ? t('canvasInfoWet') : t('canvasInfoDry');
+      tick();
+    }
+    modeWet.addEventListener('click',()=>setMode(true));
+    modeDry.addEventListener('click',()=>setMode(false));
+
+    // ---- i18n apply ----
+    function applyLang(lang){
+      if(!SUPPORTED.includes(lang))lang='zh-CN';
+      currentLang=lang;
+      try{ localStorage.setItem(LS_KEY,lang); }catch(e){}
+      document.documentElement.setAttribute('lang',lang);
+      document.querySelectorAll('[data-i18n]').forEach(el=>{
+        const v=t(el.getAttribute('data-i18n'));
+        if(typeof v==='string') el.textContent=v;
+      });
+      render();
+      canvasInfo.textContent = wetMode ? t('canvasInfoWet') : t('canvasInfoDry');
+    }
+    document.querySelectorAll('button[data-lang]').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        document.querySelectorAll('button[data-lang]').forEach(b=>b.classList.toggle('active',b===btn));
+        applyLang(btn.getAttribute('data-lang'));
+      });
+    });
+    document.querySelectorAll('button[data-lang]').forEach(b=>{
+      b.classList.toggle('active',b.getAttribute('data-lang')===currentLang);
+    });
+
+    // ---- canvas (wet map + KM blending, no paint depletion) ----
+    const cv=document.getElementById('canvas'),ctx=cv.getContext('2d');
+    const W=cv.width,H=cv.height,CELL=4;
+    const GW=Math.ceil(W/CELL),GH=Math.ceil(H/CELL);
+    const wetMap=new Float32Array(GW*GH);
+    const colMap=new Array(GW*GH).fill(null);
+    const BG=[250,248,242];
+    function paintBg(){ctx.fillStyle=hex(BG);ctx.fillRect(0,0,W,H);}
+    paintBg();
+
+    function sampleUnder(gx,gy,gr){
+      let wsum=0,n=0;const ks=[0,0,0];let cw=0;
+      for(let yy=gy-gr;yy<=gy+gr;yy++)for(let xx=gx-gr;xx<=gx+gr;xx++){
+        if(xx<0||yy<0||xx>=GW||yy>=GH)continue;
+        const i=yy*GW+xx;n++;const w=wetMap[i];wsum+=w;
+        if(w>0.02&&colMap[i]){for(let c=0;c<3;c++)ks[c]+=w*R2KS(srgb2lin(colMap[i][c]));cw+=w;}
+      }
+      const wet=n?wsum/n:0;let col=null;if(cw>0)col=ks.map(k=>lin2srgb(KS2R(k/cw)));
+      return {wet,col};
+    }
+
+    function dab(p){
+      if(!brush)return;
+      const r=brushSize/2;
+      const gx=Math.round(p.x/CELL),gy=Math.round(p.y/CELL),gr=Math.ceil(r/CELL);
+
+      if(!wetMode){
+        ctx.globalAlpha=1;ctx.fillStyle=hex(brush.rgb);
+        ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
+        return;
+      }
+
+      const under=sampleUnder(gx,gy,gr);
+      const mergeAmt=under.col?Math.min(0.6,brush.wet*under.wet*1.4):0;
+      let col=brush.rgb;
+      if(mergeAmt>0.01&&under.col)col=ksMix([brush.rgb,under.col],[1-mergeAmt,mergeAmt]);
+      const dry=1-brush.wet;
+      const alpha=Math.max(0.16,Math.min(0.95,0.22+dry*0.65));
+      ctx.globalAlpha=alpha;ctx.fillStyle=hex(col);
+      ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;
+      for(let yy=gy-gr;yy<=gy+gr;yy++)for(let xx=gx-gr;xx<=gx+gr;xx++){
+        if(xx<0||yy<0||xx>=GW||yy>=GH)continue;
+        const dx=(xx-gx)*CELL,dy=(yy-gy)*CELL;if(dx*dx+dy*dy>r*r)continue;
+        const i=yy*GW+xx;wetMap[i]=Math.min(1,Math.max(wetMap[i]*0.5,brush.wet));colMap[i]=col;
+      }
+    }
+
+    // pointer-events drawing: pointer capture keeps the stroke alive
+    // outside the canvas edge; coalesced events keep fast scribbles smooth;
+    // single-pointer guard ignores palm / second-finger touches.
+    let drawPid=null,last=null;
+    function toCanvas(clientX,clientY){
+      const r=cv.getBoundingClientRect();
+      return {x:(clientX-r.left)*(W/r.width),y:(clientY-r.top)*(H/r.height)};
+    }
+    function strokeTo(p){
+      const d=Math.hypot(p.x-last.x,p.y-last.y);
+      const step=Math.max(2,brushSize/4);
+      for(let i=0;i<d;i+=step){
+        const t=i/d;dab({x:last.x+(p.x-last.x)*t,y:last.y+(p.y-last.y)*t});
+      }
+      dab(p);
+      last=p;
+    }
+    cv.addEventListener('pointerdown',(e)=>{
+      if(drawPid!==null)return;
+      e.preventDefault();
+      drawPid=e.pointerId;
+      try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+      last=toCanvas(e.clientX,e.clientY);
+      dab(last);
+    });
+    cv.addEventListener('pointermove',(e)=>{
+      if(drawPid===null||e.pointerId!==drawPid)return;
+      e.preventDefault();
+      const evts=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+      for(const ev of evts)strokeTo(toCanvas(ev.clientX,ev.clientY));
+    });
+    const endDraw=(e)=>{ if(e.pointerId===drawPid){ drawPid=null; last=null; } };
+    cv.addEventListener('pointerup',endDraw);
+    cv.addEventListener('pointercancel',endDraw);
+
+    // wet decay
+    setInterval(()=>{for(let i=0;i<wetMap.length;i++){if(wetMap[i]>0){wetMap[i]-=0.01;if(wetMap[i]<0)wetMap[i]=0;}}},140);
+
+    // ---- Dry it (instant) ----
+    document.getElementById('dry').addEventListener('click',()=>{
+      wetMap.fill(0);whoosh();
+      canvasInfo.textContent=t('canvasDried');
+    });
+
+    // ---- Erase: hold 0.7s to confirm (toddler-proof) ----
+    const wipeBtn=document.getElementById('wipe');
+    const wipeFill=wipeBtn.querySelector('.hold-fill');
+    const WIPE_HOLD=700;
+    let wipeStart=null,wipeRaf=null,wipePid=null;
+    function wipeTickFrame(){
+      if(wipeStart===null)return;
+      const p=Math.min(1,(performance.now()-wipeStart)/WIPE_HOLD);
+      wipeFill.style.transform='scaleX('+p+')';
+      if(p>=1){
+        doWipe();wipeReset();
+      }else{
+        wipeRaf=requestAnimationFrame(wipeTickFrame);
+      }
+    }
+    function wipeReset(){
+      wipeStart=null;wipePid=null;
+      if(wipeRaf)cancelAnimationFrame(wipeRaf);
+      wipeRaf=null;
+      wipeFill.style.transform='scaleX(0)';
+    }
+    function doWipe(){
+      paintBg();wetMap.fill(0);colMap.fill(null);whoosh();
+      canvasInfo.textContent = wetMode ? t('canvasInfoWet') : t('canvasInfoDry');
+    }
+    wipeBtn.addEventListener('pointerdown',(e)=>{
+      if(wipePid!==null)return;
+      e.preventDefault();wipePid=e.pointerId;
+      try{ wipeBtn.setPointerCapture(e.pointerId); }catch(_){}
+      wipeStart=performance.now();
+      wipeRaf=requestAnimationFrame(wipeTickFrame);
+    });
+    ['pointerup','pointercancel'].forEach(ev=>wipeBtn.addEventListener(ev,(e)=>{
+      if(e.pointerId===wipePid)wipeReset();
+    }));
+
+    // ---- boot: language + first render (brush is already loaded with red) ----
+    applyLang(currentLang);
+  })();
+  </script>
 </body>
 </html>
