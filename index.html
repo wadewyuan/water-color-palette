@@ -140,10 +140,12 @@
       display: flex;
       gap: 24px;
       flex-wrap: wrap;
+      align-items: flex-start;
     }
 
     .panel {
-      flex: 1;
+      flex: 1 1 380px;
+      max-width: 440px;
       min-width: 280px;
     }
 
@@ -427,6 +429,7 @@
       body { padding: 12px; }
       .card { padding: 16px; }
       .layout { flex-direction: column; }
+      .panel { max-width: none; }
       .canvas-panel { width: 100%; }
       #canvas { width: 100%; height: auto; }
     }
@@ -513,6 +516,7 @@
       cursor: pointer;
       transition: transform 0.15s ease, filter 0.15s ease, stroke 0.15s ease;
       transform-origin: 100px 100px;  /* SVG user space center; no transform-box so it stays in SVG coords */
+      outline: none;
     }
     .wheel-seg:hover,
     .wheel-seg.active {
