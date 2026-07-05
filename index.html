@@ -102,13 +102,11 @@
       display: flex;
       gap: 20px;
       flex-wrap: wrap;
-      align-items: stretch;
+      align-items: flex-start;
     }
 
     .panel { flex: 1 1 340px; max-width: 420px; min-width: 280px; }
-    .canvas-panel { flex: 1 1 340px; min-width: 280px; display: flex; flex-direction: column; }
-
-    .canvas-panel .canvas-frame { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; }
+    .canvas-panel { flex: 1 1 340px; min-width: 280px; }
 
     .panel-title {
       font-size: 14px;
@@ -196,6 +194,32 @@
       min-height: 52px;
       background: linear-gradient(180deg, #eaf6ff, #d8eeff);
       border-color: rgba(74,168,255,0.4);
+    }
+
+    /* ---- mix mode toggle + stir bowl ---- */
+    .mix-mode-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin: 0 0 10px;
+    }
+    .mix-mode-row .mode-btn { min-height: 46px; padding: 8px 14px; font-size: 14px; }
+    .mix-mode-row .mode-btn.active { background: var(--berry); border-color: #e04f88; color: #fff; }
+
+    .bowl-wrap { margin-top: 12px; }
+    .bowl-wrap[hidden] { display: none; }
+    #bowl {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+      cursor: pointer;
+    }
+    .bowl-hint {
+      font-size: 11px;
+      color: var(--text-soft);
+      text-align: center;
+      margin: 6px 0 0;
     }
 
     /* ---- recipe chips ---- */
@@ -317,14 +341,11 @@
       border-radius: 24px;
       background: linear-gradient(135deg, #ff6fa5, #ffd447, #59d17a, #4aa8ff, #a06bff);
       box-shadow: var(--shadow-pop);
-      width: 100%;
     }
     #canvas {
       display: block;
-      width: auto;
-      height: 100%;
-      max-width: 100%;
-      aspect-ratio: 1 / 1;
+      width: 100%;
+      height: auto;
       border-radius: 18px;
       background: #faf8f2;
       cursor: crosshair;
@@ -364,6 +385,10 @@
       <div class="panel">
         <div class="wheel-wrap">
           <p class="panel-title" data-i18n="paletteTitle">🎨 点一下颜色，多点几个会混在一起！</p>
+          <div class="mix-mode-row" role="group" aria-label="mix mode">
+            <button type="button" class="mode-btn active" id="mixInstant" data-i18n="modeInstant">⚡ 快快混</button>
+            <button type="button" class="mode-btn" id="mixStir" data-i18n="modeStir">🥄 自己搅</button>
+          </div>
           <div class="wheel-body">
             <svg class="wheel-svg" id="wheelSvg" viewBox="-6 -6 212 212" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Color palette">
               <g id="wheelSegs"></g>
@@ -372,6 +397,10 @@
               <div class="pot-emoji">👆</div>
               <div class="pot-hint" data-i18n="potHint">点一个颜色吧！</div>
             </div>
+          </div>
+          <div class="bowl-wrap" id="bowlWrap" hidden>
+            <canvas id="bowl" width="340" height="190"></canvas>
+            <p class="bowl-hint" data-i18n="bowlHint">用手指搅一搅，把颜色混在一起！</p>
           </div>
           <div class="rinse-row">
             <button type="button" id="rinse"><span data-i18n="rinseBtn">🫧 洗一洗，换新颜色</span></button>
@@ -502,6 +531,10 @@
         subtitle: '真实颜料混色（Kubelka-Munk）· 点一下颜色就能画！',
         paletteTitle: '🎨 点一下颜色，多点几个会混在一起！',
         potHint: '点一个颜色吧！',
+        stirHint: '搅一搅！',
+        modeInstant: '⚡ 快快混',
+        modeStir: '🥄 自己搅',
+        bowlHint: '用手指搅一搅，把颜色混在一起！',
         rinseBtn: '🫧 洗一洗，换新颜色',
         recipeEmpty: '小碗是空的 — 点上面的颜色加进来。',
         brushLabel: '笔刷',
@@ -521,6 +554,10 @@
         subtitle: 'Real pigment mixing (Kubelka-Munk) · tap a color and paint!',
         paletteTitle: '🎨 Tap a color — tap more to mix them!',
         potHint: 'Tap a color!',
+        stirHint: 'Stir me!',
+        modeInstant: '⚡ Quick mix',
+        modeStir: '🥄 Stir it!',
+        bowlHint: 'Rub the drops with your finger to mix them!',
         rinseBtn: '🫧 Rinse — new color',
         recipeEmpty: 'The bowl is empty — tap colors above.',
         brushLabel: 'Brush',
@@ -575,6 +612,13 @@
     const SIZES = { s: 18, m: 34, l: 60 }; // internal canvas px
     let brushSize = SIZES.m;
 
+    // stir mode: paint lives in a smearable KS-space field in the bowl (see
+    // the stir bowl section) — colors drag with the finger and blend where
+    // it rubs, exactly like finger-painting in a real dish
+    let mixMode = 'instant';             // 'instant' | 'stir'
+    try { if (localStorage.getItem('wcp.mixmode') === 'stir') mixMode = 'stir'; } catch(e){}
+    let lastStreak = null;               // smooths streaky brush colors between dabs
+
     function syncBrush(){
       const items=Object.keys(recipe).filter(k=>recipe[k]>0).map(k=>({pig:k,parts:recipe[k]}));
       const m=mixRecipe(items);
@@ -621,6 +665,7 @@
 
     function addPart(key){
       recipe[key]=(recipe[key]||0)+1;
+      if(mixMode==='stir')splatPigment(key);
       popFor(key);
       render();
       mixPot.classList.remove('bounce');
@@ -721,33 +766,899 @@
       recipeEl.innerHTML='';
       const keys=Object.keys(recipe).filter(k=>recipe[k]>0);
       if(!keys.length) recipeEl.innerHTML='<span class="recipe-empty">'+t('recipeEmpty')+'</span>';
+      const stir=mixMode==='stir';
       keys.forEach(k=>{
         const row=document.createElement('div');
         row.className='recipe-row';
         row.innerHTML=`<span class="recipe-dot" style="background:${SWATCH[k]}"></span>
           <span class="recipe-name">${pigmentName(k)}</span>
-          <button data-m type="button" aria-label="less">−</button>
+          ${stir?'':'<button data-m type="button" aria-label="less">−</button>'}
           <span class="recipe-count">${recipe[k]}${t('unitParts')}</span>
           <button data-p type="button" aria-label="more">+</button>`;
-        holdRepeat(row.querySelector('[data-p]'),()=>{if(!(k in recipe))return;recipe[k]++;tick();render();});
-        holdRepeat(row.querySelector('[data-m]'),()=>{if(!(k in recipe))return;recipe[k]--;if(recipe[k]<=0)delete recipe[k];tick();render();});
+        holdRepeat(row.querySelector('[data-p]'),()=>{
+          if(!(k in recipe))return;
+          recipe[k]++;
+          if(mixMode==='stir')splatPigment(k);
+          tick();render();
+        });
+        const mBtn=row.querySelector('[data-m]');
+        if(mBtn)holdRepeat(mBtn,()=>{if(!(k in recipe))return;recipe[k]--;if(recipe[k]<=0)delete recipe[k];tick();render();});
         recipeEl.appendChild(row);
       });
       syncBrush();
-      if(brush){
+      updatePot();
+    }
+
+    // the pot has three states: empty / stir-me / mixed color
+    function updatePot(){
+      const potEmoji=mixPot.querySelector('.pot-emoji');
+      const potHintEl=mixPot.querySelector('.pot-hint');
+      const showEmpty=()=>{
+        mixPot.classList.remove('has-color'); mixPot.style.background='#fff';
+        potEmoji.textContent='👆'; potHintEl.textContent=t('potHint');
+        hexLine.textContent='—';
+      };
+      if(mixMode==='stir'){
+        if(!bowlStats.has){ showEmpty(); }
+        else if(!bowlStats.uniform){
+          mixPot.classList.remove('has-color'); mixPot.style.background='#fff';
+          potEmoji.textContent='🥄'; potHintEl.textContent=t('stirHint');
+          hexLine.textContent=hex(bowlStats.mean).toUpperCase();
+        }else{
+          mixPot.classList.add('has-color');
+          mixPot.style.background=hex(bowlStats.mean);
+          hexLine.textContent=hex(bowlStats.mean).toUpperCase();
+        }
+      }else if(brush){
         mixPot.classList.add('has-color');
         mixPot.style.background=hex(brush.rgb);
         hexLine.textContent=hex(brush.rgb).toUpperCase();
       }else{
-        mixPot.classList.remove('has-color');
-        mixPot.style.background='#fff';
-        hexLine.textContent='—';
+        showEmpty();
       }
     }
 
     document.getElementById('rinse').addEventListener('click',()=>{
-      recipe={}; whoosh(); render();
+      recipe={}; clearField(); whoosh(); render();
     });
+
+    // ---- stir bowl: a smearable paint field simulated in KS space ----
+    // Each grid cell stores Kubelka-Munk K/S coefficients + a paint amount.
+    // Finger motion ADVECTS the paint (semi-Lagrangian pull), so color drags
+    // and swirls along with the finger; a local diffusion pass under the
+    // finger blends neighbours. Averaging in KS space IS Kubelka-Munk
+    // mixing, so every half-stirred color is physically honest.
+    const bowlWrap=document.getElementById('bowlWrap');
+    let bowl=document.getElementById('bowl');
+    // Try the WebGL fluid bowl first; fall back to the Canvas2D field sim.
+    let GLB=null;
+    try{ GLB=initGLBowl(bowl); }catch(e){ GLB=null; }
+    if(!GLB){
+      // a failed WebGL attempt permanently claims the canvas's context type,
+      // so give the 2D fallback a fresh element
+      const nc=document.createElement('canvas');
+      nc.id='bowl'; nc.width=340; nc.height=190;
+      bowl.parentNode.replaceChild(nc,bowl);
+      bowl=nc;
+    }
+    const bctx=GLB?null:bowl.getContext('2d');
+    const BW=340,BH=190; // logical bowl coordinate space (px)
+    const BCX=BW/2,BCY=BH/2+3,BRX=BW/2-14,BRY=BH/2-14;
+    const BC=3;                              // field cell size (px)
+    const GBW=Math.ceil(BW/BC),GBH=Math.ceil(BH/BC),NC=GBW*GBH;
+    const fK=[new Float32Array(NC),new Float32Array(NC),new Float32Array(NC)]; // K/S per channel
+    const fA=new Float32Array(NC);                                             // paint amount
+    const tK=[new Float32Array(NC),new Float32Array(NC),new Float32Array(NC)]; // advection snapshot
+    const tA=new Float32Array(NC);
+    const STIR_R=46;          // finger influence radius (px)
+    const MIX_STRENGTH=0.16;  // diffusion under the finger per move step
+    const UNIFORM_EPS=0.035;  // relative KS variance below this = fully mixed
+    let bowlDirty=true,statsDirty=true,wasUniform=false;
+    let bowlStats={has:false,uniform:false,mean:null};
+
+    const off=document.createElement('canvas');off.width=GBW;off.height=GBH;
+    const octx=off.getContext('2d');
+    const bimg=octx.createImageData(GBW,GBH);
+
+    const PIG_KS={};
+    Object.keys(PIGMENTS).forEach(p=>{PIG_KS[p]=PIGMENTS[p].map(v=>R2KS(srgb2lin(v)));});
+    function recipeKS(){
+      const keys=Object.keys(recipe).filter(k=>recipe[k]>0);
+      if(!keys.length)return null;
+      const tot=keys.reduce((a,k)=>a+recipe[k],0),ks=[0,0,0];
+      keys.forEach(k=>{for(let c=0;c<3;c++)ks[c]+=(recipe[k]/tot)*PIG_KS[k][c];});
+      return ks;
+    }
+    function inDish(px,py){const nx=(px-BCX)/BRX,ny=(py-BCY)/BRY;return nx*nx+ny*ny<=1;}
+
+    function deposit(i,ks,s){
+      const a0=fA[i],tot=a0+s;
+      if(tot<=0)return;
+      for(let c=0;c<3;c++)fK[c][i]=(fK[c][i]*a0+ks[c]*s)/tot;
+      fA[i]=Math.min(1,tot);
+    }
+    // a sticky-looking droplet = a cluster of overlapping bloblets
+    function splatKS(ks,x,y,size){
+      if(GLB){
+        const n=size>18?4:3;
+        for(let k=0;k<n;k++){
+          GLB.splatPaint(ks,
+            x+(Math.random()-0.5)*size*0.8,
+            y+(Math.random()-0.5)*size*0.6,
+            size*(0.55+Math.random()*0.3));
+        }
+        return;
+      }
+      const n=size>18?5:3;
+      for(let k=0;k<n;k++){
+        const cx=x+(Math.random()-0.5)*size*0.8,cy=y+(Math.random()-0.5)*size*0.6;
+        const r=size*(0.55+Math.random()*0.35);
+        const gx0=Math.max(0,Math.floor((cx-r)/BC)),gx1=Math.min(GBW-1,Math.ceil((cx+r)/BC));
+        const gy0=Math.max(0,Math.floor((cy-r)/BC)),gy1=Math.min(GBH-1,Math.ceil((cy+r)/BC));
+        for(let gy=gy0;gy<=gy1;gy++)for(let gx=gx0;gx<=gx1;gx++){
+          const px=gx*BC+BC/2,py=gy*BC+BC/2;
+          if(!inDish(px,py))continue;
+          const d=Math.hypot(px-cx,py-cy);
+          if(d>r)continue;
+          const fall=1-d/r;
+          // plateau interior + short rim → crisp droplet, not a fuzzy blob
+          deposit(gy*GBW+gx,ks,1.15*Math.min(1,fall*2.2));
+        }
+      }
+      bowlDirty=true;statsDirty=true;
+    }
+    function splatPigment(pig,x,y){
+      if(x===undefined){
+        do{ x=BCX+(Math.random()*2-1)*BRX*0.62; y=BCY+(Math.random()*2-1)*BRY*0.62; }
+        while(!inDish(x,y));
+      }
+      splatKS(PIG_KS[pig],x,y,13+Math.random()*3);
+    }
+    function clearField(){
+      if(GLB)GLB.clear();
+      fA.fill(0);fK[0].fill(0);fK[1].fill(0);fK[2].fill(0);
+      bowlDirty=true;statsDirty=true;wasUniform=false;
+      bowlStats={has:false,uniform:false,mean:null};
+    }
+
+    // amount-weighted bilinear sample of the snapshot (paint-empty neighbours
+    // don't bleed their meaningless color into the sample)
+    const _smp={a:0,k0:0,k1:0,k2:0,hasK:false};
+    function sampleTemp(sx,sy){
+      const x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0;
+      let a=0,k0=0,k1=0,k2=0,wsum=0;
+      for(let j=0;j<=1;j++)for(let i=0;i<=1;i++){
+        const gx=x0+i,gy=y0+j;
+        if(gx<0||gy<0||gx>=GBW||gy>=GBH)continue;
+        const w=(i?fx:1-fx)*(j?fy:1-fy);
+        const idx=gy*GBW+gx,ca=tA[idx],wa=w*ca;
+        a+=w*ca;
+        if(wa>0){k0+=wa*tK[0][idx];k1+=wa*tK[1][idx];k2+=wa*tK[2][idx];wsum+=wa;}
+      }
+      _smp.a=a;
+      if(wsum>1e-6){_smp.k0=k0/wsum;_smp.k1=k1/wsum;_smp.k2=k2/wsum;_smp.hasK=true;}
+      else _smp.hasK=false;
+    }
+
+    function stirStep(p0,p1){
+      const vx=p1.x-p0.x,vy=p1.y-p0.y;
+      const gR=Math.ceil((STIR_R+6)/BC);
+      // window covers BOTH ends of the sub-segment so back-sampling never
+      // reads outside the snapshot
+      const x0=Math.max(0,Math.floor(Math.min(p0.x,p1.x)/BC)-gR),x1=Math.min(GBW-1,Math.ceil(Math.max(p0.x,p1.x)/BC)+gR);
+      const y0=Math.max(0,Math.floor(Math.min(p0.y,p1.y)/BC)-gR),y1=Math.min(GBH-1,Math.ceil(Math.max(p0.y,p1.y)/BC)+gR);
+      for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){
+        const i=gy*GBW+gx;
+        tA[i]=fA[i];tK[0][i]=fK[0][i];tK[1][i]=fK[1][i];tK[2][i]=fK[2][i];
+      }
+      const gvx=vx/BC,gvy=vy/BC;
+      let massBefore=0;
+      // pass 1: advection — pull paint from behind the finger's motion
+      for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){
+        const px=gx*BC+BC/2,py=gy*BC+BC/2;
+        if(!inDish(px,py))continue;
+        const d=Math.hypot(px-p1.x,py-p1.y);
+        if(d>STIR_R)continue;
+        let f=1-d/STIR_R; f=f*f*(3-2*f);
+        sampleTemp(gx-gvx*f,gy-gvy*f);
+        const i=gy*GBW+gx,m=Math.min(1,f*1.25);
+        const aOld=fA[i],aNew=aOld+(_smp.a-aOld)*m;
+        if(_smp.hasK){
+          const wOld=aOld*(1-m),wNew=_smp.a*m,wt=wOld+wNew;
+          if(wt>1e-6){
+            fK[0][i]=(fK[0][i]*wOld+_smp.k0*wNew)/wt;
+            fK[1][i]=(fK[1][i]*wOld+_smp.k1*wNew)/wt;
+            fK[2][i]=(fK[2][i]*wOld+_smp.k2*wNew)/wt;
+          }
+        }
+        massBefore+=aOld;
+        fA[i]=aNew;
+      }
+      // liquid cohesion: paint beads instead of thinning out into an
+      // invisible film — cells below the bead threshold shed paint, cells
+      // above it gather (bistable term); renormalization below then moves
+      // the shed mass back into the thick regions, keeping a coherent puddle
+      let massAfter=0;
+      for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){
+        const px=gx*BC+BC/2,py=gy*BC+BC/2;
+        if(!inDish(px,py))continue;
+        if(Math.hypot(px-p1.x,py-p1.y)>STIR_R)continue;
+        const i=gy*GBW+gx,aC=fA[i];
+        if(aC>0.001&&aC<1){
+          fA[i]=Math.max(0,Math.min(1,aC+aC*(aC-0.10)*(1-aC)*0.35));
+        }
+        massAfter+=fA[i];
+      }
+      // conserve paint mass in BOTH directions: cohesion growth is scaled
+      // back down proportionally; shed thin-film mass is poured back into
+      // cells with headroom (a(1−a) weighting) so the puddle neither
+      // balloons nor shrinks away
+      if(massAfter>massBefore+1e-4){
+        const sc=massBefore/massAfter;
+        for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){
+          const px=gx*BC+BC/2,py=gy*BC+BC/2;
+          if(!inDish(px,py))continue;
+          if(Math.hypot(px-p1.x,py-p1.y)>STIR_R)continue;
+          fA[gy*GBW+gx]*=sc;
+        }
+      }else if(massBefore>massAfter+1e-4){
+        let head=0;
+        for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){
+          const px=gx*BC+BC/2,py=gy*BC+BC/2;
+          if(!inDish(px,py))continue;
+          if(Math.hypot(px-p1.x,py-p1.y)>STIR_R)continue;
+          const aH=fA[gy*GBW+gx];
+          head+=aH*(1-aH);
+        }
+        if(head>1e-4){
+          const D=Math.min(massBefore-massAfter,head);
+          for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){
+            const px=gx*BC+BC/2,py=gy*BC+BC/2;
+            if(!inDish(px,py))continue;
+            if(Math.hypot(px-p1.x,py-p1.y)>STIR_R)continue;
+            const i=gy*GBW+gx,aH=fA[i];
+            fA[i]=Math.min(1,aH+D*aH*(1-aH)/head);
+          }
+        }
+      }
+      // pass 2: local blending under the finger — KS averaging = KM mixing
+      const MR=STIR_R*0.8;
+      for(let gy=Math.max(1,y0);gy<=Math.min(GBH-2,y1);gy++)
+      for(let gx=Math.max(1,x0);gx<=Math.min(GBW-2,x1);gx++){
+        const i=gy*GBW+gx;
+        if(fA[i]<0.02)continue;
+        const px=gx*BC+BC/2,py=gy*BC+BC/2;
+        const d=Math.hypot(px-p1.x,py-p1.y);
+        if(d>MR)continue;
+        const f=(1-d/MR)*MIX_STRENGTH;
+        let k0=0,k1=0,k2=0,wsum=0;
+        const nb0=i-1,nb1=i+1,nb2=i-GBW,nb3=i+GBW;
+        let ca;
+        ca=fA[nb0];if(ca>=0.02){wsum+=ca;k0+=ca*fK[0][nb0];k1+=ca*fK[1][nb0];k2+=ca*fK[2][nb0];}
+        ca=fA[nb1];if(ca>=0.02){wsum+=ca;k0+=ca*fK[0][nb1];k1+=ca*fK[1][nb1];k2+=ca*fK[2][nb1];}
+        ca=fA[nb2];if(ca>=0.02){wsum+=ca;k0+=ca*fK[0][nb2];k1+=ca*fK[1][nb2];k2+=ca*fK[2][nb2];}
+        ca=fA[nb3];if(ca>=0.02){wsum+=ca;k0+=ca*fK[0][nb3];k1+=ca*fK[1][nb3];k2+=ca*fK[2][nb3];}
+        if(wsum>1e-6){
+          k0/=wsum;k1/=wsum;k2/=wsum;
+          fK[0][i]+=(k0-fK[0][i])*f;
+          fK[1][i]+=(k1-fK[1][i])*f;
+          fK[2][i]+=(k2-fK[2][i])*f;
+        }
+      }
+    }
+
+    function stirSegment(p0,p1){
+      const d=Math.hypot(p1.x-p0.x,p1.y-p0.y);
+      if(d<0.5)return;
+      if(GLB){ GLB.stir(p0,p1); return; }
+      // subdivide fast swipes: keeps back-sampling inside the snapshot
+      // window and makes the smear continuous instead of jumpy
+      const steps=Math.min(8,Math.max(1,Math.ceil(d/5)));
+      let prev=p0;
+      for(let s=1;s<=steps;s++){
+        const q={x:p0.x+(p1.x-p0.x)*s/steps,y:p0.y+(p1.y-p0.y)*s/steps};
+        stirStep(prev,q);prev=q;
+      }
+      bowlDirty=true;statsDirty=true;
+    }
+
+    function chime(){
+      blip(523,0.12,'sine',0.10);
+      setTimeout(()=>blip(784,0.18,'triangle',0.10),120);
+    }
+    // amount-weighted mean + relative variance of KS over the painted cells;
+    // low variance = the bowl is one color = fully mixed
+    function computeStats(){
+      statsDirty=false;
+      let sA=0,k0=0,k1=0,k2=0,n=0;
+      for(let i=0;i<NC;i++){
+        const a=fA[i];if(a<0.05)continue;
+        n++;sA+=a;k0+=a*fK[0][i];k1+=a*fK[1][i];k2+=a*fK[2][i];
+      }
+      if(!n||sA<0.5){applyBowlStats({has:false,uniform:false,mean:null});return;}
+      k0/=sA;k1/=sA;k2/=sA;
+      let v=0;
+      for(let i=0;i<NC;i++){
+        const a=fA[i];if(a<0.05)continue;
+        const d0=(fK[0][i]-k0)/(k0+0.05),d1=(fK[1][i]-k1)/(k1+0.05),d2=(fK[2][i]-k2)/(k2+0.05);
+        v+=a*(d0*d0+d1*d1+d2*d2);
+      }
+      v/=sA;
+      applyBowlStats({has:true,uniform:v<UNIFORM_EPS,
+        mean:[lin2srgb(KS2R(k0)),lin2srgb(KS2R(k1)),lin2srgb(KS2R(k2))]});
+    }
+    // shared by the CPU sim and the WebGL readback
+    function applyBowlStats(s){
+      bowlStats=s;
+      if(s.has&&s.uniform&&!wasUniform&&mixMode==='stir'){
+        chime();
+        mixPot.classList.remove('bounce');void mixPot.offsetWidth;mixPot.classList.add('bounce');
+      }
+      wasUniform=s.has&&s.uniform;
+      updatePot();
+    }
+
+    function redrawBowl(){
+      bowlDirty=false;
+      const data=bimg.data;
+      for(let i=0;i<NC;i++){
+        const a=fA[i],o=i*4;
+        if(a<0.03){data[o+3]=0;continue;}
+        data[o]=lin2srgb(KS2R(fK[0][i]));
+        data[o+1]=lin2srgb(KS2R(fK[1][i]));
+        data[o+2]=lin2srgb(KS2R(fK[2][i]));
+        // narrow alpha ramp → crisp, sticky-looking edges
+        let tt=(a-0.055)/0.11;tt=Math.max(0,Math.min(1,tt));tt=tt*tt*(3-2*tt);
+        data[o+3]=Math.round(248*tt);
+      }
+      octx.putImageData(bimg,0,0);
+      bctx.clearRect(0,0,BW,BH);
+      bctx.save();
+      bctx.beginPath();bctx.ellipse(BCX,BCY,BRX+8,BRY+8,0,0,Math.PI*2);
+      bctx.fillStyle='#fffdf6';bctx.fill();
+      bctx.lineWidth=5;bctx.strokeStyle='rgba(58,51,87,0.10)';bctx.stroke();
+      bctx.beginPath();bctx.ellipse(BCX,BCY,BRX+4,BRY+4,0,0,Math.PI*2);bctx.clip();
+      bctx.imageSmoothingEnabled=true;
+      if(bctx.imageSmoothingQuality)bctx.imageSmoothingQuality='high';
+      // drawing twice steepens the smoothed alpha edge (a→1-(1-a)²):
+      // metaball thresholding AFTER interpolation, so outlines stay smooth
+      // but tight instead of blurry
+      bctx.drawImage(off,0,0,BW,BH);
+      bctx.drawImage(off,0,0,BW,BH);
+      // glossy sheen so the paint reads as wet liquid
+      const sh=bctx.createRadialGradient(BCX-BRX*0.3,BCY-BRY*0.45,4,BCX-BRX*0.3,BCY-BRY*0.45,BRX*0.8);
+      sh.addColorStop(0,'rgba(255,255,255,0.18)');sh.addColorStop(1,'rgba(255,255,255,0)');
+      bctx.fillStyle=sh;
+      bctx.beginPath();bctx.ellipse(BCX,BCY,BRX+4,BRY+4,0,0,Math.PI*2);bctx.fill();
+      bctx.restore();
+    }
+    let statsFrame=0;
+    (function bowlLoop(){
+      requestAnimationFrame(bowlLoop);
+      if(bowlWrap.hidden)return;
+      if(GLB){
+        GLB.frame();
+        const s=GLB.maybeStats();
+        if(s)applyBowlStats(s);
+      }else{
+        if(bowlDirty)redrawBowl();
+        if(statsDirty&&(statsFrame++%6===0))computeStats(); // throttled
+      }
+    })();
+
+    // stirring: pointer capture + coalesced events, single pointer only
+    let stirPid=null,lastStirPt=null;
+    function toBowl(clientX,clientY){
+      const r=bowl.getBoundingClientRect();
+      return {x:(clientX-r.left)*(BW/r.width),y:(clientY-r.top)*(BH/r.height)};
+    }
+    bowl.addEventListener('pointerdown',(e)=>{
+      if(stirPid!==null)return;
+      e.preventDefault();
+      stirPid=e.pointerId;
+      try{ bowl.setPointerCapture(e.pointerId); }catch(_){}
+      lastStirPt=toBowl(e.clientX,e.clientY);
+    });
+    bowl.addEventListener('pointermove',(e)=>{
+      if(stirPid===null||e.pointerId!==stirPid)return;
+      e.preventDefault();
+      const evts=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+      for(const ev of evts){
+        const pt=toBowl(ev.clientX,ev.clientY);
+        stirSegment(lastStirPt,pt);
+        lastStirPt=pt;
+      }
+    });
+    const endStir=(e)=>{ if(e.pointerId===stirPid){ stirPid=null; lastStirPt=null; } };
+    bowl.addEventListener('pointerup',endStir);
+    bowl.addEventListener('pointercancel',endStir);
+
+    // mode toggle: instant keeps today's behavior; stir hands mixing to the kid
+    const mixInstantBtn=document.getElementById('mixInstant');
+    const mixStirBtn=document.getElementById('mixStir');
+    function setMixMode(mode){
+      mixMode=mode;
+      try{ localStorage.setItem('wcp.mixmode',mode); }catch(e){}
+      mixInstantBtn.classList.toggle('active',mode==='instant');
+      mixStirBtn.classList.toggle('active',mode==='stir');
+      bowlWrap.hidden=(mode!=='stir');
+      clearField();
+      if(mode==='stir'){
+        // an existing recipe arrives as one already-mixed puddle
+        const ks=recipeKS();
+        if(ks){ splatKS(ks,BCX,BCY,30); wasUniform=true; if(!GLB)computeStats(); }
+      }
+      lastStreak=null;
+      tick();
+      render();
+    }
+    mixInstantBtn.addEventListener('click',()=>setMixMode('instant'));
+    mixStirBtn.addEventListener('click',()=>setMixMode('stir'));
+
+    // ---- WebGL fluid bowl -------------------------------------------------
+    // Stable-fluids sim (Stam) on half-float textures: velocity field with
+    // vorticity confinement + pressure projection gives the paint momentum —
+    // it keeps swirling and settling after the finger lifts. The "dye" being
+    // advected is the Kubelka-Munk K/S triplet + amount, so every blended
+    // color stays physically honest; KS→RGB happens in the display shader,
+    // which also derives a surface normal from the amount gradient for
+    // Blinn-Phong specular + rim shading (glossy wet-liquid look).
+    // Any failure (no WebGL, no half-float FBOs, shader error) throws, and
+    // the caller falls back to the Canvas2D field sim above.
+    function initGLBowl(canvas){
+      const opts={alpha:true,premultipliedAlpha:false,depth:false,stencil:false,antialias:false};
+      const gl=canvas.getContext('webgl',opts)||canvas.getContext('experimental-webgl',opts);
+      if(!gl)return null;
+      const extHF=gl.getExtension('OES_texture_half_float');
+      if(!extHF)return null;
+      const supportLinear=!!gl.getExtension('OES_texture_half_float_linear');
+      const HALF=extHF.HALF_FLOAT_OES;
+
+      const LOG_W=340,LOG_H=190,ASPECT=LOG_W/LOG_H;
+      const DISH_C=[0.5,1.0-98/190],DISH_R=[156/340,84/190];
+      const SIM_W=144,SIM_H=80,DYE_W=288,DYE_H=160;
+      // paint, not water: strong velocity decay (viscous settle), mild curl,
+      // and a bistable cohesion term that keeps blobs full-bodied
+      const PRESSURE_ITERS=14,CURL_STRENGTH=8.0,VEL_DECAY=4.5,SPLAT_FORCE=6000;
+      const PAINT_COHESION=12.0,PAINT_BEAD=0.10;
+
+      // --- helpers ---
+      function compile(type,src){
+        const sh=gl.createShader(type);
+        gl.shaderSource(sh,src);gl.compileShader(sh);
+        if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))
+          throw new Error('shader: '+(gl.getShaderInfoLog(sh)||''));
+        return sh;
+      }
+      const DEFS=supportLinear?'':'#define MANUAL 1\n';
+      const vert=compile(gl.VERTEX_SHADER,
+        'precision highp float;'+
+        'attribute vec2 aPosition;'+
+        'varying vec2 vUv;varying vec2 vL;varying vec2 vR;varying vec2 vT;varying vec2 vB;'+
+        'uniform vec2 texelSize;'+
+        'void main(){'+
+        '  vUv=aPosition*0.5+0.5;'+
+        '  vL=vUv-vec2(texelSize.x,0.0);'+
+        '  vR=vUv+vec2(texelSize.x,0.0);'+
+        '  vT=vUv+vec2(0.0,texelSize.y);'+
+        '  vB=vUv-vec2(0.0,texelSize.y);'+
+        '  gl_Position=vec4(aPosition,0.0,1.0);'+
+        '}');
+      function program(fsSrc){
+        const pr=gl.createProgram();
+        gl.attachShader(pr,vert);
+        gl.attachShader(pr,compile(gl.FRAGMENT_SHADER,DEFS+fsSrc));
+        gl.bindAttribLocation(pr,0,'aPosition');
+        gl.linkProgram(pr);
+        if(!gl.getProgramParameter(pr,gl.LINK_STATUS))
+          throw new Error('link: '+(gl.getProgramInfoLog(pr)||''));
+        const u={},n=gl.getProgramParameter(pr,gl.ACTIVE_UNIFORMS);
+        for(let i=0;i<n;i++){const inf=gl.getActiveUniform(pr,i);u[inf.name]=gl.getUniformLocation(pr,inf.name);}
+        return {pr,u};
+      }
+      function U1(p,n,x){if(p.u[n])gl.uniform1f(p.u[n],x);}
+      function U2(p,n,x,y){if(p.u[n])gl.uniform2f(p.u[n],x,y);}
+      function U3(p,n,x,y,z){if(p.u[n])gl.uniform3f(p.u[n],x,y,z);}
+      function UT(p,n,id){if(p.u[n])gl.uniform1i(p.u[n],id);}
+
+      function createFBO(w,h,type,filter){
+        const tex=gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D,tex);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,type,null);
+        const fbo=gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+        if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
+          throw new Error('fbo incomplete');
+        gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+        return {tex,fbo,w,h,
+          attach(id){gl.activeTexture(gl.TEXTURE0+id);gl.bindTexture(gl.TEXTURE_2D,this.tex);return id;}};
+      }
+      function doubleFBO(w,h,type,filter){
+        let a=createFBO(w,h,type,filter),b=createFBO(w,h,type,filter);
+        return {w,h,
+          get read(){return a;},get write(){return b;},
+          swap(){const t=a;a=b;b=t;},
+          clearBoth(){[a,b].forEach(f=>{gl.bindFramebuffer(gl.FRAMEBUFFER,f.fbo);gl.viewport(0,0,f.w,f.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);});}};
+      }
+
+      // --- shaders ---
+      const HEAD=
+        'precision highp float;'+
+        'varying vec2 vUv;varying vec2 vL;varying vec2 vR;varying vec2 vT;varying vec2 vB;'+
+        'float dishMask(vec2 uv,vec2 c,vec2 r){vec2 q=(uv-c)/r;return 1.0-smoothstep(0.92,1.0,dot(q,q));}'+
+        '\n#ifdef MANUAL\n'+
+        'vec4 bilerp(sampler2D sam,vec2 uv,vec2 ts){'+
+        '  vec2 st=uv/ts-0.5;vec2 iuv=floor(st);vec2 f=fract(st);'+
+        '  vec4 a=texture2D(sam,(iuv+vec2(0.5,0.5))*ts);'+
+        '  vec4 b=texture2D(sam,(iuv+vec2(1.5,0.5))*ts);'+
+        '  vec4 c=texture2D(sam,(iuv+vec2(0.5,1.5))*ts);'+
+        '  vec4 d=texture2D(sam,(iuv+vec2(1.5,1.5))*ts);'+
+        '  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}\n'+
+        '#endif\n';
+      const KSFN='float KS2R(float k){return 1.0+k-sqrt(k*k+2.0*k);}';
+
+      const pSplatV=program(HEAD+
+        'uniform sampler2D uTarget;uniform float uAspect;uniform vec2 uPoint;'+
+        'uniform vec2 uForce;uniform float uRadius;'+
+        'void main(){'+
+        '  vec2 d=vUv-uPoint;d.x*=uAspect;'+
+        '  vec2 v=texture2D(uTarget,vUv).xy+uForce*exp(-dot(d,d)/uRadius);'+
+        '  gl_FragColor=vec4(v,0.0,1.0);'+
+        '}');
+
+      const pSplatP=program(HEAD+
+        'uniform sampler2D uTarget;uniform float uAspect;uniform vec2 uPoint;'+
+        'uniform float uRadius;uniform vec3 uKS;uniform float uStrength;'+
+        'uniform vec2 uDishC;uniform vec2 uDishR;'+
+        'void main(){'+
+        '  vec2 d=vUv-uPoint;d.x*=uAspect;'+
+        '  float s=uStrength*(1.0-smoothstep(uRadius*0.65,uRadius,length(d)));'+
+        '  s*=dishMask(vUv,uDishC,uDishR);'+
+        '  vec4 p=texture2D(uTarget,vUv);'+
+        '  float tot=p.a+s;'+
+        '  vec3 ks=tot>1e-5?(p.rgb*p.a+uKS*s)/tot:p.rgb;'+
+        '  gl_FragColor=vec4(ks,min(1.0,tot));'+
+        '}');
+
+      const pAdvV=program(HEAD+
+        'uniform sampler2D uVelocity;uniform vec2 uTexel;uniform float dt;'+
+        'uniform float uDissipation;uniform vec2 uDishC;uniform vec2 uDishR;'+
+        '\n#ifdef MANUAL\n#define SAMP(s,uv) bilerp(s,uv,uTexel)\n#else\n#define SAMP(s,uv) texture2D(s,uv)\n#endif\n'+
+        'void main(){'+
+        '  vec2 coord=vUv-dt*SAMP(uVelocity,vUv).xy*uTexel;'+
+        '  vec2 v=SAMP(uVelocity,coord).xy;'+
+        '  v*=uDissipation*dishMask(vUv,uDishC,uDishR);'+
+        '  gl_FragColor=vec4(v,0.0,1.0);'+
+        '}');
+
+      // paint advection: amount-weighted 4-tap so empty texels never bleed
+      // their meaningless KS color into the sample
+      const pAdvP=program(HEAD+
+        'uniform sampler2D uVelocity;uniform sampler2D uSource;'+
+        'uniform vec2 uTexel;uniform vec2 uVTexel;uniform float dt;'+
+        'uniform vec2 uDishC;uniform vec2 uDishR;'+
+        'uniform float uCohK;uniform float uBead;'+
+        '\n#ifdef MANUAL\n#define SAMPV(s,uv) bilerp(s,uv,uVTexel)\n#else\n#define SAMPV(s,uv) texture2D(s,uv)\n#endif\n'+
+        'void main(){'+
+        '  vec2 vel=SAMPV(uVelocity,vUv).xy;'+
+        '  vec2 coord=vUv-dt*vel*uTexel;'+
+        '  vec2 st=coord/uTexel-0.5;vec2 iuv=floor(st);vec2 f=fract(st);'+
+        '  vec4 pa=texture2D(uSource,(iuv+vec2(0.5,0.5))*uTexel);'+
+        '  vec4 pb=texture2D(uSource,(iuv+vec2(1.5,0.5))*uTexel);'+
+        '  vec4 pc=texture2D(uSource,(iuv+vec2(0.5,1.5))*uTexel);'+
+        '  vec4 pd=texture2D(uSource,(iuv+vec2(1.5,1.5))*uTexel);'+
+        '  float wa=(1.0-f.x)*(1.0-f.y);float wb=f.x*(1.0-f.y);'+
+        '  float wc=(1.0-f.x)*f.y;float wd=f.x*f.y;'+
+        '  float amt=wa*pa.a+wb*pb.a+wc*pc.a+wd*pd.a;'+
+        '  vec3 ks=amt>1e-5?(pa.rgb*(wa*pa.a)+pb.rgb*(wb*pb.a)+pc.rgb*(wc*pc.a)+pd.rgb*(wd*pd.a))/amt:vec3(0.0);'+
+        '  amt*=dishMask(vUv,uDishC,uDishR);'+
+        // sticky-paint cohesion (bistable): thin films below the bead
+        // threshold evaporate, bodied paint regathers toward full thickness —
+        // counteracts bilinear thinning so stirring never dissolves the color
+        '  amt=clamp(amt+amt*(amt-uBead)*(1.0-amt)*uCohK*dt,0.0,1.0);'+
+        '  gl_FragColor=vec4(ks,amt);'+
+        '}');
+
+      const pCurl=program(HEAD+
+        'uniform sampler2D uVelocity;'+
+        'void main(){'+
+        '  float L=texture2D(uVelocity,vL).y;float R=texture2D(uVelocity,vR).y;'+
+        '  float T=texture2D(uVelocity,vT).x;float B=texture2D(uVelocity,vB).x;'+
+        '  gl_FragColor=vec4(0.5*(R-L-T+B),0.0,0.0,1.0);'+
+        '}');
+
+      const pVort=program(HEAD+
+        'uniform sampler2D uVelocity;uniform sampler2D uCurl;'+
+        'uniform float uCurlStrength;uniform float dt;'+
+        'void main(){'+
+        '  float L=texture2D(uCurl,vL).x;float R=texture2D(uCurl,vR).x;'+
+        '  float T=texture2D(uCurl,vT).x;float B=texture2D(uCurl,vB).x;'+
+        '  float C=texture2D(uCurl,vUv).x;'+
+        '  vec2 force=0.5*vec2(abs(T)-abs(B),abs(R)-abs(L));'+
+        '  force/=(length(force)+0.0001);'+
+        '  force*=uCurlStrength*C;force.y*=-1.0;'+
+        '  vec2 v=texture2D(uVelocity,vUv).xy+force*dt;'+
+        '  gl_FragColor=vec4(clamp(v,-1000.0,1000.0),0.0,1.0);'+
+        '}');
+
+      const pDiv=program(HEAD+
+        'uniform sampler2D uVelocity;'+
+        'void main(){'+
+        '  float L=texture2D(uVelocity,vL).x;float R=texture2D(uVelocity,vR).x;'+
+        '  float T=texture2D(uVelocity,vT).y;float B=texture2D(uVelocity,vB).y;'+
+        '  gl_FragColor=vec4(0.5*(R-L+T-B),0.0,0.0,1.0);'+
+        '}');
+
+      const pPress=program(HEAD+
+        'uniform sampler2D uPressure;uniform sampler2D uDivergence;'+
+        'void main(){'+
+        '  float L=texture2D(uPressure,vL).x;float R=texture2D(uPressure,vR).x;'+
+        '  float T=texture2D(uPressure,vT).x;float B=texture2D(uPressure,vB).x;'+
+        '  float div=texture2D(uDivergence,vUv).x;'+
+        '  gl_FragColor=vec4((L+R+B+T-div)*0.25,0.0,0.0,1.0);'+
+        '}');
+
+      const pGrad=program(HEAD+
+        'uniform sampler2D uPressure;uniform sampler2D uVelocity;'+
+        'void main(){'+
+        '  float L=texture2D(uPressure,vL).x;float R=texture2D(uPressure,vR).x;'+
+        '  float T=texture2D(uPressure,vT).x;float B=texture2D(uPressure,vB).x;'+
+        '  vec2 v=texture2D(uVelocity,vUv).xy-vec2(R-L,T-B);'+
+        '  gl_FragColor=vec4(v,0.0,1.0);'+
+        '}');
+
+      const pClear=program(HEAD+
+        'uniform sampler2D uTexture;uniform float uValue;'+
+        'void main(){gl_FragColor=uValue*texture2D(uTexture,vUv);}');
+
+      const pDisplay=program(HEAD+KSFN+
+        'uniform sampler2D uPaint;uniform vec2 uDishC;uniform vec2 uDishR;uniform vec2 uTexel;'+
+        '\n#ifdef MANUAL\n#define SAMPP(s,uv) bilerp(s,uv,uTexel)\n#else\n#define SAMPP(s,uv) texture2D(s,uv)\n#endif\n'+
+        'void main(){'+
+        '  vec2 q=(vUv-uDishC)/uDishR;float qd=dot(q,q);'+
+        '  float inside=1.0-smoothstep(0.985,1.0,qd);'+
+        // ceramic dish with inner shading + rim line
+        '  vec3 dish=vec3(1.0,0.992,0.965)*(0.93+0.07*(1.0-smoothstep(0.55,1.0,qd)));'+
+        '  dish=mix(dish,vec3(0.86,0.85,0.90),smoothstep(0.94,0.985,qd)*0.5);'+
+        '  vec4 P=SAMPP(uPaint,vUv);'+
+        '  float pa=smoothstep(0.045,0.16,P.a);'+
+        // Kubelka-Munk KS -> reflectance -> gamma
+        '  vec3 lin=vec3(KS2R(P.r),KS2R(P.g),KS2R(P.b));'+
+        '  vec3 col=pow(max(lin,vec3(0.0)),vec3(1.0/2.2));'+
+        // surface normal from the paint-amount gradient (height map)
+        '  float hl=SAMPP(uPaint,vL).a;float hr=SAMPP(uPaint,vR).a;'+
+        '  float ht=SAMPP(uPaint,vT).a;float hb=SAMPP(uPaint,vB).a;'+
+        '  vec3 N=normalize(vec3((hl-hr)*6.0,(hb-ht)*6.0,1.0));'+
+        '  vec3 Ld=normalize(vec3(-0.35,0.55,0.75));'+
+        '  vec3 H=normalize(Ld+vec3(0.0,0.0,1.0));'+
+        '  float diff=0.82+0.28*max(dot(N,Ld),0.0);'+
+        '  float spec=pow(max(dot(N,H),0.0),80.0)*0.5;'+
+        '  float rim=pow(1.0-max(N.z,0.0),2.0)*0.35;'+
+        '  vec3 paintCol=col*diff*(1.0-rim)+vec3(spec);'+
+        // broad wet sheen
+        '  paintCol+=0.045*(1.0-smoothstep(0.0,0.55,distance(vUv,vec2(0.36,0.66))));'+
+        '  gl_FragColor=vec4(mix(dish,paintCol,pa*inside),inside);'+
+        '}');
+
+      const pStats=program(HEAD+KSFN+
+        'uniform sampler2D uPaint;'+
+        'void main(){'+
+        '  vec4 P=texture2D(uPaint,vUv);'+
+        '  vec3 lin=vec3(KS2R(P.r),KS2R(P.g),KS2R(P.b));'+
+        '  gl_FragColor=vec4(pow(max(lin,vec3(0.0)),vec3(1.0/2.2)),P.a);'+
+        '}');
+
+      // --- geometry + blit ---
+      const quad=gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER,quad);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,-1,1,1,1,1,-1]),gl.STATIC_DRAW);
+      const idx=gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array([0,1,2,0,2,3]),gl.STATIC_DRAW);
+      gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+      gl.enableVertexAttribArray(0);
+      gl.disable(gl.BLEND);
+      function blit(target){
+        if(target){gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);gl.viewport(0,0,target.w,target.h);}
+        else{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);}
+        gl.drawElements(gl.TRIANGLES,6,gl.UNSIGNED_SHORT,0);
+      }
+
+      // --- FBOs (throws here => fallback if half-float isn't renderable) ---
+      const FILT=supportLinear?gl.LINEAR:gl.NEAREST;
+      const velocity=doubleFBO(SIM_W,SIM_H,HALF,FILT);
+      const paint=doubleFBO(DYE_W,DYE_H,HALF,FILT);
+      const pressure=doubleFBO(SIM_W,SIM_H,HALF,gl.NEAREST);
+      const divergence=createFBO(SIM_W,SIM_H,HALF,gl.NEAREST);
+      const curlF=createFBO(SIM_W,SIM_H,HALF,gl.NEAREST);
+      const STATS_W=68,STATS_H=38;
+      const statsFBO=createFBO(STATS_W,STATS_H,gl.UNSIGNED_BYTE,gl.NEAREST);
+      const statsBuf=new Uint8Array(STATS_W*STATS_H*4);
+      let statsValid=false;
+
+      const SIM_TX=[1/SIM_W,1/SIM_H],DYE_TX=[1/DYE_W,1/DYE_H];
+      function toUV(x,y){return {u:x/LOG_W,v:1.0-y/LOG_H};}
+
+      // --- simulation ---
+      const splatQ=[];
+      let lastT=performance.now(),frameN=0,statsReq=true;
+
+      function runSplats(){
+        for(let i=0;i<splatQ.length;i++){
+          const s=splatQ[i];
+          if(s.t==='v'){
+            gl.useProgram(pSplatV.pr);
+            U2(pSplatV,'texelSize',SIM_TX[0],SIM_TX[1]);
+            UT(pSplatV,'uTarget',velocity.read.attach(0));
+            U1(pSplatV,'uAspect',ASPECT);
+            U2(pSplatV,'uPoint',s.x,s.y);
+            U2(pSplatV,'uForce',s.fx,s.fy);
+            U1(pSplatV,'uRadius',0.0028);
+            blit(velocity.write);velocity.swap();
+          }else{
+            gl.useProgram(pSplatP.pr);
+            U2(pSplatP,'texelSize',DYE_TX[0],DYE_TX[1]);
+            UT(pSplatP,'uTarget',paint.read.attach(0));
+            U1(pSplatP,'uAspect',ASPECT);
+            U2(pSplatP,'uPoint',s.x,s.y);
+            U1(pSplatP,'uRadius',s.r);
+            U3(pSplatP,'uKS',s.ks[0],s.ks[1],s.ks[2]);
+            U1(pSplatP,'uStrength',0.9);
+            U2(pSplatP,'uDishC',DISH_C[0],DISH_C[1]);
+            U2(pSplatP,'uDishR',DISH_R[0],DISH_R[1]);
+            blit(paint.write);paint.swap();
+          }
+        }
+        if(splatQ.length)statsReq=true;
+        splatQ.length=0;
+      }
+
+      function step(dt){
+        gl.useProgram(pCurl.pr);
+        U2(pCurl,'texelSize',SIM_TX[0],SIM_TX[1]);
+        UT(pCurl,'uVelocity',velocity.read.attach(0));
+        blit(curlF);
+
+        gl.useProgram(pVort.pr);
+        U2(pVort,'texelSize',SIM_TX[0],SIM_TX[1]);
+        UT(pVort,'uVelocity',velocity.read.attach(0));
+        UT(pVort,'uCurl',curlF.attach(1));
+        U1(pVort,'uCurlStrength',CURL_STRENGTH);
+        U1(pVort,'dt',dt);
+        blit(velocity.write);velocity.swap();
+
+        gl.useProgram(pDiv.pr);
+        U2(pDiv,'texelSize',SIM_TX[0],SIM_TX[1]);
+        UT(pDiv,'uVelocity',velocity.read.attach(0));
+        blit(divergence);
+
+        gl.useProgram(pClear.pr);
+        U2(pClear,'texelSize',SIM_TX[0],SIM_TX[1]);
+        UT(pClear,'uTexture',pressure.read.attach(0));
+        U1(pClear,'uValue',0.8);
+        blit(pressure.write);pressure.swap();
+
+        gl.useProgram(pPress.pr);
+        U2(pPress,'texelSize',SIM_TX[0],SIM_TX[1]);
+        UT(pPress,'uDivergence',divergence.attach(0));
+        for(let i=0;i<PRESSURE_ITERS;i++){
+          UT(pPress,'uPressure',pressure.read.attach(1));
+          blit(pressure.write);pressure.swap();
+        }
+
+        gl.useProgram(pGrad.pr);
+        U2(pGrad,'texelSize',SIM_TX[0],SIM_TX[1]);
+        UT(pGrad,'uPressure',pressure.read.attach(0));
+        UT(pGrad,'uVelocity',velocity.read.attach(1));
+        blit(velocity.write);velocity.swap();
+
+        gl.useProgram(pAdvV.pr);
+        U2(pAdvV,'texelSize',SIM_TX[0],SIM_TX[1]);
+        UT(pAdvV,'uVelocity',velocity.read.attach(0));
+        U2(pAdvV,'uTexel',SIM_TX[0],SIM_TX[1]);
+        U1(pAdvV,'dt',dt);
+        U1(pAdvV,'uDissipation',1.0/(1.0+dt*VEL_DECAY));
+        U2(pAdvV,'uDishC',DISH_C[0],DISH_C[1]);
+        U2(pAdvV,'uDishR',DISH_R[0],DISH_R[1]);
+        blit(velocity.write);velocity.swap();
+
+        gl.useProgram(pAdvP.pr);
+        U2(pAdvP,'texelSize',DYE_TX[0],DYE_TX[1]);
+        UT(pAdvP,'uVelocity',velocity.read.attach(0));
+        UT(pAdvP,'uSource',paint.read.attach(1));
+        U2(pAdvP,'uTexel',DYE_TX[0],DYE_TX[1]);
+        U2(pAdvP,'uVTexel',SIM_TX[0],SIM_TX[1]);
+        U1(pAdvP,'dt',dt);
+        U1(pAdvP,'uCohK',PAINT_COHESION);
+        U1(pAdvP,'uBead',PAINT_BEAD);
+        U2(pAdvP,'uDishC',DISH_C[0],DISH_C[1]);
+        U2(pAdvP,'uDishR',DISH_R[0],DISH_R[1]);
+        blit(paint.write);paint.swap();
+      }
+
+      function render(){
+        gl.useProgram(pDisplay.pr);
+        U2(pDisplay,'texelSize',DYE_TX[0],DYE_TX[1]);
+        UT(pDisplay,'uPaint',paint.read.attach(0));
+        U2(pDisplay,'uDishC',DISH_C[0],DISH_C[1]);
+        U2(pDisplay,'uDishR',DISH_R[0],DISH_R[1]);
+        U2(pDisplay,'uTexel',DYE_TX[0],DYE_TX[1]);
+        blit(null);
+      }
+
+      function readStats(){
+        gl.useProgram(pStats.pr);
+        U2(pStats,'texelSize',DYE_TX[0],DYE_TX[1]);
+        UT(pStats,'uPaint',paint.read.attach(0));
+        blit(statsFBO);
+        gl.readPixels(0,0,STATS_W,STATS_H,gl.RGBA,gl.UNSIGNED_BYTE,statsBuf);
+        statsValid=true;
+        let sA=0,mr=0,mg=0,mb=0;
+        for(let i=0;i<statsBuf.length;i+=4){
+          const a=statsBuf[i+3]/255;if(a<0.06)continue;
+          sA+=a;mr+=a*statsBuf[i];mg+=a*statsBuf[i+1];mb+=a*statsBuf[i+2];
+        }
+        if(sA<1.0)return {has:false,uniform:false,mean:null};
+        mr/=sA;mg/=sA;mb/=sA;
+        let v=0;
+        for(let i=0;i<statsBuf.length;i+=4){
+          const a=statsBuf[i+3]/255;if(a<0.06)continue;
+          const d0=(statsBuf[i]-mr)/(mr+25),d1=(statsBuf[i+1]-mg)/(mg+25),d2=(statsBuf[i+2]-mb)/(mb+25);
+          v+=a*(d0*d0+d1*d1+d2*d2);
+        }
+        v/=sA;
+        return {has:true,uniform:v<0.02,mean:[Math.round(mr),Math.round(mg),Math.round(mb)]};
+      }
+
+      // size the visible canvas only after everything initialized cleanly
+      canvas.width=680;canvas.height=380;
+
+      return {
+        stir(p0,p1){
+          const a=toUV(p0.x,p0.y),b=toUV(p1.x,p1.y);
+          let fx=(b.u-a.u)*SPLAT_FORCE,fy=(b.v-a.v)*SPLAT_FORCE;
+          const m=Math.hypot(fx,fy);
+          if(m>300){fx*=300/m;fy*=300/m;}
+          splatQ.push({t:'v',x:b.u,y:b.v,fx,fy});
+        },
+        splatPaint(ks,x,y,size){
+          const p=toUV(x,y);
+          splatQ.push({t:'p',ks,x:p.u,y:p.v,r:size/LOG_H});
+        },
+        clear(){
+          velocity.clearBoth();paint.clearBoth();pressure.clearBoth();
+          statsReq=true;statsValid=false;
+        },
+        frame(){
+          const now=performance.now();
+          let dt=(now-lastT)/1000;lastT=now;
+          dt=Math.min(Math.max(dt,0.001),0.033);
+          runSplats();
+          step(dt);
+          render();
+          frameN++;
+        },
+        maybeStats(){
+          if(statsReq||frameN%12===0){statsReq=false;return readStats();}
+          return null;
+        },
+        samplePaint(){
+          if(!statsValid)return null;
+          for(let tries=0;tries<16;tries++){
+            const i=((Math.random()*STATS_W*STATS_H)|0)*4;
+            if(statsBuf[i+3]>64)return [statsBuf[i],statsBuf[i+1],statsBuf[i+2]];
+          }
+          return null;
+        }
+      };
+    }
+
 
     // ---- brush size + mode buttons ----
     document.querySelectorAll('.size-btn').forEach(btn=>{
@@ -815,21 +1726,46 @@
       return {wet,col};
     }
 
+    // In stir mode with a half-mixed bowl, each dab dips into a random
+    // painted spot of the field (its real, partially-blended color) and is
+    // smoothed against the previous dab — so an unstirred red+yellow bowl
+    // paints flowing streaks of red, yellow and every in-between.
+    function strokeColor(){
+      if(mixMode==='stir'&&bowlStats.has){
+        if(bowlStats.uniform){ lastStreak=null; return bowlStats.mean; }
+        let c=null;
+        if(GLB){
+          c=GLB.samplePaint();
+        }else{
+          for(let tries=0;tries<16&&!c;tries++){
+            const i=(Math.random()*NC)|0;
+            if(fA[i]>=0.08)c=[lin2srgb(KS2R(fK[0][i])),lin2srgb(KS2R(fK[1][i])),lin2srgb(KS2R(fK[2][i]))];
+          }
+        }
+        if(!c)c=bowlStats.mean;
+        lastStreak = lastStreak ? ksMix([c,lastStreak],[0.6,0.4]) : c;
+        return lastStreak;
+      }
+      lastStreak=null;
+      return brush.rgb;
+    }
+
     function dab(p){
       if(!brush)return;
+      const baseCol=strokeColor();
       const r=brushSize/2;
       const gx=Math.round(p.x/CELL),gy=Math.round(p.y/CELL),gr=Math.ceil(r/CELL);
 
       if(!wetMode){
-        ctx.globalAlpha=1;ctx.fillStyle=hex(brush.rgb);
+        ctx.globalAlpha=1;ctx.fillStyle=hex(baseCol);
         ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
         return;
       }
 
       const under=sampleUnder(gx,gy,gr);
       const mergeAmt=under.col?Math.min(0.6,brush.wet*under.wet*1.4):0;
-      let col=brush.rgb;
-      if(mergeAmt>0.01&&under.col)col=ksMix([brush.rgb,under.col],[1-mergeAmt,mergeAmt]);
+      let col=baseCol;
+      if(mergeAmt>0.01&&under.col)col=ksMix([baseCol,under.col],[1-mergeAmt,mergeAmt]);
       const dry=1-brush.wet;
       const alpha=Math.max(0.16,Math.min(0.95,0.22+dry*0.65));
       ctx.globalAlpha=alpha;ctx.fillStyle=hex(col);
@@ -922,7 +1858,9 @@
       if(e.pointerId===wipePid)wipeReset();
     }));
 
-    // ---- boot: language + first render (brush is already loaded with red) ----
+    // ---- boot: mode first (so a restored stir session arrives pre-mixed
+    // and the kid can still draw on the very first touch), then language ----
+    setMixMode(mixMode);
     applyLang(currentLang);
   })();
   </script>
